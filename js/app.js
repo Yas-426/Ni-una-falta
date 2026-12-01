@@ -515,7 +515,7 @@ function addCheckButton(check, canCheck) {
   button.className = "button button-primary";
   button.textContent = "Comprova la resposta";
   button.disabled = !canCheck();
-  const input = exerciseContent.querySelector("input, textarea");
+  const input = exerciseContent.querySelector(".answer-input");
   if (input) input.addEventListener("input", () => { button.disabled = !canCheck(); });
   if (input?.tagName === "TEXTAREA") {
     input.addEventListener("keydown", event => {
