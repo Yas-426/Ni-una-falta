@@ -104,6 +104,7 @@ dialog::backdrop { background: rgb(25 39 34 / 52%); backdrop-filter: blur(3px); 
 .voice-control-setting { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .78rem; }
 .voice-control-setting input { width: 85px; }
 .voice-message { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: #fff3d4; color: #76591a; font-size: .81rem; line-height: 1.5; }
+.voice-message.voice-ready { background: var(--green-light); color: var(--green); }
 .voice-message[hidden] { display: none; }
 .attribution { margin: 15px 0 0; color: var(--muted); font-size: .72rem; }
 .feedback { padding: 13px 15px; margin-top: 14px; border-radius: 9px; font-size: .88rem; line-height: 1.55; }

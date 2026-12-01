@@ -189,7 +189,8 @@ export function createBundledAudioProvider() {
       }, 350);
     };
     player.onerror = () => reportPlaybackError(player.error ?? new Error("Fitxer d'àudio no disponible."));
-    player.play().catch(reportPlaybackError);
+    const playback = player.play();
+    if (playback?.catch) playback.catch(reportPlaybackError);
   }
 
   function playFragment(index) {
@@ -199,9 +200,19 @@ export function createBundledAudioProvider() {
     player.src = fragments[index];
     player.currentTime = 0;
     player.playbackRate = rate;
-    player.onended = () => {};
+    player.onended = () => {
+      if (fragmentIndex < fragments.length) {
+        delayTimer = setTimeout(() => {
+          delayTimer = null;
+          playCurrentFragment();
+        }, 350);
+      } else {
+        ended();
+      }
+    };
     player.onerror = () => reportPlaybackError(player.error ?? new Error("Fitxer d'àudio no disponible."));
-    player.play().catch(reportPlaybackError);
+    const playback = player.play();
+    if (playback?.catch) playback.catch(reportPlaybackError);
   }
 
   return {
@@ -243,7 +254,8 @@ export function createBundledAudioProvider() {
         waitingNext = false;
         playCurrentFragment();
       } else {
-        player.play().catch(reportPlaybackError);
+        const playback = player.play();
+        if (playback?.catch) playback.catch(reportPlaybackError);
       }
     },
     stop() {
@@ -252,6 +264,8 @@ export function createBundledAudioProvider() {
       paused = false;
       waitingNext = false;
       lastFragmentIndex = -1;
+      player.onended = null;
+      player.onerror = null;
       player.pause();
       player.removeAttribute("src");
       player.load();
