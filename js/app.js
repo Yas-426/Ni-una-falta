@@ -32,7 +32,7 @@ function escapeHTML(value) {
 
 function normalize(value) {
   return String(value).normalize("NFC").toLocaleLowerCase("ca")
-    .replace(/[¿?¡!,.;:…"'“”()]/gu, " ")
+    .replace(/[¿?¡!,.;:…“”()]/gu, " ")
     .replace(/\s+/gu, " ").trim();
 }
 
@@ -253,6 +253,12 @@ function renderDictation(item, session, position) {
   exerciseContent.replaceChildren(card);
   const warning = card.querySelector("[data-voice-warning]");
   const textBox = card.querySelector("textarea");
+  voice.waitForVoices().then(availableVoices => {
+    if (!availableVoices.length && dialog.open && renderedDictationId === item.id) {
+      warning.hidden = false;
+      warning.textContent = speakWarning();
+    }
+  });
   const speak = async () => {
     const voices = await voice.waitForVoices();
     const warningText = !voices.length ? speakWarning() : "";
