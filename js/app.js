@@ -265,7 +265,10 @@ function renderPrompt(text, target) {
 
 function renderDictation(item, session, position) {
   const usesBundledAudio = Array.isArray(item.audio) && item.audio.length > 0;
-  const speaker = usesBundledAudio ? bundledAudio : voice;
+  let speaker = usesBundledAudio ? bundledAudio : voice;
+  let nativeVoiceAvailable = false;
+  voice.setRate(0.8);
+  bundledAudio.setRate(0.8);
   const card = document.createElement("div");
   card.className = "exercise-card";
   card.innerHTML = `<span class="exercise-type">${labels.dictation.toLocaleUpperCase("ca")}</span>
@@ -276,8 +279,8 @@ function renderDictation(item, session, position) {
       <button class="button button-quiet" type="button" data-voice="slow">Velocitat lenta</button>
       <button class="button button-quiet" type="button" data-voice="normal">Velocitat normal</button>
       <button class="button button-quiet" type="button" data-voice="pause">Pausa</button>
-      <label class="voice-control-setting">Velocitat <input aria-label="Velocitat de la veu" type="range" min="0.7" max="1.1" step="0.1" value="0.9" data-rate></label>
-      ${usesBundledAudio ? "" : '<label class="voice-control-setting">To <input aria-label="To de la veu" type="range" min="0.8" max="1.2" step="0.1" value="1" data-pitch></label>'}
+      <label class="voice-control-setting">Velocitat <input aria-label="Velocitat de la veu" type="range" min="0.6" max="1.1" step="0.1" value="0.8" data-rate></label>
+      <label class="voice-control-setting" data-pitch-setting ${usesBundledAudio ? "hidden" : ""}>To <input aria-label="To de la veu" type="range" min="0.8" max="1.2" step="0.1" value="1" data-pitch></label>
     </div>
     <p class="voice-message" data-voice-warning hidden></p>
     <textarea class="answer-input" rows="5" aria-label="Escriu el text del dictat" placeholder="Escriu aquí el text que has sentit..."></textarea>
@@ -290,16 +293,34 @@ function renderDictation(item, session, position) {
     warning.hidden = false;
     warning.classList.add("voice-ready");
     warning.textContent = "Àudio inclòs amb l'aplicació. No cal instal·lar cap veu.";
-  } else {
-    voice.waitForVoices().then(availableVoices => {
-      if (!availableVoices.length && dialog.open && renderedDictationId === item.id) {
-        warning.hidden = false;
-        warning.textContent = speakWarning();
-      }
-    });
   }
+  voice.waitForVoices().then(availableVoices => {
+    if (!dialog.open || renderedDictationId !== item.id) return;
+    if (availableVoices.length && usesBundledAudio) {
+      nativeVoiceAvailable = true;
+      card.querySelector("[data-pitch-setting]").hidden = false;
+      warning.hidden = false;
+      warning.classList.add("voice-ready");
+      warning.textContent = "S'utilitza la veu catalana disponible al navegador.";
+    } else if (!availableVoices.length && !usesBundledAudio) {
+      warning.hidden = false;
+      warning.textContent = speakWarning();
+    }
+  });
   const speak = async () => {
     if (usesBundledAudio) {
+      if (nativeVoiceAvailable) {
+        bundledAudio.stop();
+        if (voice.speak(item.text)) {
+          speaker = voice;
+          voice.setRate(card.querySelector("[data-rate]").value);
+          voice.setPitch(card.querySelector("[data-pitch]").value);
+          warning.hidden = true;
+          return;
+        }
+      }
+      speaker = bundledAudio;
+      bundledAudio.setRate(card.querySelector("[data-rate]").value);
       warning.hidden = true;
       const started = speaker.speak(item.audio, () => {}, error => {
         warning.classList.remove("voice-ready");
@@ -331,12 +352,14 @@ function renderDictation(item, session, position) {
   });
   card.querySelector("[data-voice=slow]").addEventListener("click", () => {
     card.querySelector("[data-rate]").value = "0.7";
-    speaker.setRate(0.7);
+    voice.setRate(0.7);
+    bundledAudio.setRate(0.7);
     speak();
   });
   card.querySelector("[data-voice=normal]").addEventListener("click", () => {
-    card.querySelector("[data-rate]").value = "0.9";
-    speaker.setRate(0.9);
+    card.querySelector("[data-rate]").value = "0.8";
+    voice.setRate(0.8);
+    bundledAudio.setRate(0.8);
     speak();
   });
   card.querySelector("[data-voice=pause]").addEventListener("click", event => {
@@ -348,7 +371,10 @@ function renderDictation(item, session, position) {
       event.currentTarget.textContent = "Pausa";
     }
   });
-  card.querySelector("[data-rate]").addEventListener("input", event => speaker.setRate(event.target.value));
+  card.querySelector("[data-rate]").addEventListener("input", event => {
+    voice.setRate(event.target.value);
+    bundledAudio.setRate(event.target.value);
+  });
   card.querySelector("[data-pitch]")?.addEventListener("input", event => voice.setPitch(event.target.value));
   renderedDictationId = item.id;
   feedbackRegion.replaceChildren();
