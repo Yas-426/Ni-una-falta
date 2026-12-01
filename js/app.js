@@ -126,7 +126,7 @@ function renderLevels() {
 function allItems(level, session) {
   const data = contentByLevel.get(level);
   const dictation = data.texts.find(text => text.id === session.dictationId);
-  return [{ id: `dictation:${dictation.id}`, type: "dictation", ...dictation }, ...session.exerciseItems];
+  return [{ type: "dictation", ...dictation, id: `dictation:${dictation.id}` }, ...session.exerciseItems];
 }
 
 function createSession(level) {
