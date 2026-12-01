@@ -459,6 +459,12 @@ function renderExercise(item) {
   } else {
     prompt.textContent = item.prompt;
   }
+  if (item.hint) {
+    const hint = document.createElement("p");
+    hint.className = "exercise-hint";
+    hint.textContent = `Pista: ${item.hint}`;
+    prompt.after(hint);
+  }
 
   if (item.type === "choice") {
     const options = document.createElement("div");
@@ -517,24 +523,34 @@ function addCheckButton(check, canCheck) {
   button.disabled = !canCheck();
   const input = exerciseContent.querySelector(".answer-input");
   if (input) input.addEventListener("input", () => { button.disabled = !canCheck(); });
-  if (input?.tagName === "TEXTAREA") {
+  let checked = false;
+  let next;
+  if (input) {
     input.addEventListener("keydown", event => {
-      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !button.disabled) button.click();
+      const confirm = input.tagName === "TEXTAREA"
+        ? (event.ctrlKey || event.metaKey) && event.key === "Enter"
+        : event.key === "Enter";
+      if (!confirm || event.repeat) return;
+      event.preventDefault();
+      if (checked) next?.click();
+      else if (!button.disabled) button.click();
     });
   }
   exerciseContent.querySelectorAll(".option-button, .error-word").forEach(element => {
     element.addEventListener("click", () => { button.disabled = !canCheck(); });
   });
   button.addEventListener("click", () => {
-    if (button.disabled) return;
+    if (button.disabled || checked) return;
+    checked = true;
+    button.disabled = true;
     check();
     button.remove();
-    const next = document.createElement("button");
+    next = document.createElement("button");
     next.type = "button";
     next.className = "button button-primary";
     next.textContent = currentIndex + 1 === currentSession.itemIds.length ? "Acaba la sessió" : "Continua";
     next.addEventListener("click", advanceSession);
-    actions.append(next);
+    actions.replaceChildren(next);
   });
   actions.append(button);
 }

@@ -25,7 +25,7 @@
     {"id":"g03","type":"gap","prompt":"L'any passat, l'avi ___ l'hort cada matí. (regar)","answer":"regava","rule":"El passat habitual de regar és regava; s'escriu amb g davant de a."},
     {"id":"g04","type":"gap","prompt":"La Júlia ___ a pilota al pati cada tarda. (jugar)","answer":"juga","rule":"La tercera persona del present de jugar és juga: s'escriu amb g davant de a."},
     {"id":"g05","type":"gap","prompt":"A l'hivern encenem l'___.","answer":"estufa","rule":"Estufa comença per vocal i va precedida de l'article apostrofat l'."},
-    {"id":"g06","type":"gap","prompt":"La ___ és plena d'ocells.","answer":"plaça","rule":"Plaça s'escriu amb ç davant de a."},
+    {"id":"g06","type":"gap","prompt":"La ___ és plena d'ocells.","answer":"plaça","hint":"És un espai públic del poble, sovint amb bancs i una font.","rule":"Plaça s'escriu amb ç davant de a."},
     {"id":"g07","type":"gap","prompt":"M'agrada el ___ de xocolata.","answer":"pastís","rule":"Pastís és una paraula aguda acabada en vocal + s i porta accent."},
     {"id":"g08","type":"gap","prompt":"L'___ ha obert les ales.","answer":"òliba","rule":"Òliba és esdrúixola i sempre porta accent."},
     {"id":"g09","type":"gap","prompt":"Aquesta ___ és molt tranquil·la.","answer":"casa","rule":"Casa s'escriu amb una sola s perquè la s és sonora entre vocals."},
