@@ -452,7 +452,9 @@ function renderExercise(item) {
     <p class="exercise-prompt"></p>
     <p class="exercise-instruction">${item.type === "detect"
       ? "Clica les paraules que contenen errors d'ortografia. Si el text és correcte, no en seleccionis cap."
-      : item.type === "accents" ? "Escriu la frase amb els accents i apòstrofs que hi falten." : "Tria o escriu la resposta correcta."}</p>`;
+      : item.type === "accents" ? "Escriu la frase amb els accents i apòstrofs que hi falten."
+        : item.type === "gap" ? "Escriu només la lletra o les lletres que falten."
+          : "Tria o escriu la resposta correcta."}</p>`;
   const prompt = card.querySelector(".exercise-prompt");
   if (item.type === "detect") {
     renderPrompt(item.prompt, prompt);
@@ -488,7 +490,10 @@ function renderExercise(item) {
   } else if (item.type === "gap" || item.type === "accents") {
     const input = document.createElement(item.type === "accents" ? "textarea" : "input");
     input.className = "answer-input";
-    input.setAttribute("aria-label", item.type === "accents" ? "Escriu la frase corregida" : "Escriu la paraula que falta");
+    input.setAttribute("aria-label", item.type === "accents"
+      ? "Escriu la frase corregida"
+      : item.type === "gap" ? "Escriu les lletres que falten" : "Escriu la paraula que falta");
+    if (item.type === "gap") input.maxLength = item.answer.length;
     if (item.type === "accents") input.rows = 2;
     input.addEventListener("input", () => { draftAnswer = input.value; });
     card.append(input);
