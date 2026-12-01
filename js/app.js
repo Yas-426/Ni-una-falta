@@ -1,8 +1,7 @@
-import { loadState, saveState, todayKey } from "./storage.js";
+import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
 
 const LEVEL_COUNT = 10;
-const DAILY_GOAL_SECONDS = 20 * 60;
 const PASS_MARK = 0.8;
 const labels = {
   gap: "Omple els buits",
@@ -20,7 +19,6 @@ const bundledAudio = createBundledAudioProvider();
 let state = loadState();
 let levels = [];
 let contentByLevel = new Map();
-let timerHandle = null;
 let draftAnswer = null;
 let renderedDictationId = "";
 let toastHandle = null;
@@ -58,42 +56,6 @@ function showToast(message) {
   region.innerHTML = `<div class="toast" role="status">${escapeHTML(message)}</div>`;
   clearTimeout(toastHandle);
   toastHandle = setTimeout(() => { region.replaceChildren(); }, 4200);
-}
-
-function updateDailyDisplay() {
-  const daily = state.daily;
-  const elapsed = Math.min(daily.seconds, DAILY_GOAL_SECONDS);
-  const remaining = Math.max(0, DAILY_GOAL_SECONDS - elapsed);
-  const minutes = Math.floor(remaining / 60).toString().padStart(2, "0");
-  const seconds = (remaining % 60).toString().padStart(2, "0");
-  document.querySelector("#timer").textContent = `${minutes}:${seconds}`;
-  document.querySelector("#daily-minutes-label").textContent = `${Math.floor(elapsed / 60)} / 20 min`;
-  const progress = document.querySelector("#daily-progress");
-  progress.setAttribute("aria-valuenow", String(Math.floor(elapsed / 60)));
-  progress.querySelector("span").style.width = `${Math.min(100, elapsed / DAILY_GOAL_SECONDS * 100)}%`;
-  document.querySelector("#streak-count").textContent = String(state.streak.count);
-}
-
-function updateStreak() {
-  const today = todayKey();
-  if (state.streak.lastDate === today) return;
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayKey = [yesterday.getFullYear(), String(yesterday.getMonth() + 1).padStart(2, "0"), String(yesterday.getDate()).padStart(2, "0")].join("-");
-  state.streak.count = state.streak.lastDate === yesterdayKey ? state.streak.count + 1 : 1;
-  state.streak.lastDate = today;
-}
-
-function startTimer() {
-  clearInterval(timerHandle);
-  timerHandle = setInterval(() => {
-    if (!dialog.open || document.hidden) return;
-    const today = todayKey();
-    if (state.daily.date !== today) state.daily = { date: today, seconds: 0 };
-    state.daily.seconds += 1;
-    saveState(state);
-    updateDailyDisplay();
-  }, 1000);
 }
 
 function renderNotebook() {
@@ -593,7 +555,6 @@ function advanceSession() {
 }
 
 function finishSession() {
-  clearInterval(timerHandle);
   const answers = Object.values(currentSession.answers);
   const correctCount = answers.filter(result => result.correct).length;
   const percentage = Math.round(correctCount / answers.length * 100);
@@ -670,29 +631,13 @@ function beginLevel(level) {
     currentSession = createSession(level);
     currentIndex = 0;
   }
-  updateStreak();
-  if (state.daily.date !== todayKey()) state.daily = { date: todayKey(), seconds: 0 };
   state.activeLevel = level;
   persistSession(level, currentSession);
-  updateDailyDisplay();
   renderCurrentItem();
   dialog.showModal();
-  startTimer();
-}
-
-function continuePractice() {
-  if (state.activeLevel && contentByLevel.has(state.activeLevel)) {
-    beginLevel(state.activeLevel);
-    return;
-  }
-  const level = state.unlockedLevel <= 2 ? state.unlockedLevel : 1;
-  beginLevel(level);
 }
 
 async function initialize() {
-  const today = todayKey();
-  if (state.daily.date !== today) state.daily = { date: today, seconds: 0 };
-  updateDailyDisplay();
   renderNotebook();
   try {
     const [levelResponse, metadataResponse] = await Promise.all([
@@ -726,11 +671,9 @@ async function initialize() {
     reportError("No s'ha pogut iniciar l'aplicació. Comprova que l'obris amb Live Server i que els fitxers de dades siguin vàlids.", error);
     document.querySelector("#level-grid").innerHTML = `<p role="alert">No s'han pogut carregar els nivells. Obre la carpeta amb Live Server i actualitza la pàgina.</p>`;
   }
-  document.querySelector("#continue-button").addEventListener("click", continuePractice);
 }
 
 dialog.addEventListener("close", () => {
-  clearInterval(timerHandle);
   voice.stop();
   bundledAudio.stop();
 });

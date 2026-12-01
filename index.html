@@ -11,7 +11,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#inici" aria-label="Ni una falta, inici">
+    <a class="brand" href="#nivells" aria-label="Ni una falta, mapa de nivells">
       <svg aria-hidden="true" width="34" height="34" viewBox="0 0 48 48" fill="none">
         <path d="m31.8 7.2 9 9L17 40l-11 3 3-11L31.8 7.2Z" fill="#F2B84B" stroke="#253B35" stroke-width="2.5" stroke-linejoin="round"/>
         <path d="m27.2 11.8 9 9M9 32l7 7" stroke="#253B35" stroke-width="2.5" stroke-linecap="round"/>
@@ -24,25 +24,9 @@
       <a href="#nivells">Nivells</a>
       <a href="#quadern">Quadern d'errors</a>
     </nav>
-    <div class="streak" aria-label="Ratxa actual"><span aria-hidden="true">🔥</span> <strong id="streak-count">0</strong><span>dies</span></div>
   </header>
 
   <main id="main-content">
-    <section class="hero" id="inici">
-      <div class="hero-copy">
-        <p class="eyebrow">Vint minuts al dia. Un pas cada vegada.</p>
-        <h1>Escriu en català<br><em>ni una falta.</em></h1>
-        <p>Practica una mica cada dia, reforça allò que et costa i avança fins al nivell de les PAU.</p>
-        <button class="button button-primary" id="continue-button">Comença la sessió d'avui <span aria-hidden="true">→</span></button>
-      </div>
-      <div class="daily-card">
-        <div class="daily-top"><span>OBJECTIU D'AVUI</span><span id="daily-minutes-label">0 / 20 min</span></div>
-        <div class="progress-track" role="progressbar" aria-label="Objectiu diari" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" id="daily-progress"><span></span></div>
-        <div class="timer" id="timer" aria-live="polite">20:00</div>
-        <p>El teu temps de pràctica comença quan iniciïs una activitat.</p>
-      </div>
-    </section>
-
     <section class="section" id="nivells">
       <div class="section-heading">
         <div><p class="eyebrow">EL TEU RECORREGUT</p><h2>Mapa de nivells</h2></div>
@@ -60,7 +44,10 @@
     </section>
   </main>
 
-  <footer><span>Ni una falta</span><span>Aprendre català, pas a pas.</span></footer>
+  <footer>
+    <span>Ni una falta</span>
+    <a class="footer-link" href="https://github.com/Yas-426/dictats-v2" target="_blank" rel="noopener noreferrer">Repositori del projecte a GitHub</a>
+  </footer>
 
   <dialog id="exercise-dialog" aria-labelledby="dialog-title">
     <div class="dialog-shell">
