@@ -145,3 +145,116 @@ export function createSpeechProvider() {
     }
   };
 }
+
+export function createBundledAudioProvider() {
+  const player = new Audio();
+  let fragments = [];
+  let fragmentIndex = 0;
+  let lastFragmentIndex = -1;
+  let rate = 0.9;
+  let paused = false;
+  let waitingNext = false;
+  let delayTimer = null;
+  let ended = () => {};
+  let failed = () => {};
+
+  function reportPlaybackError(error) {
+    if (error?.name !== "AbortError") {
+      console.error("No s'ha pogut reproduir el fitxer d'àudio.", error);
+      failed(error);
+    }
+  }
+
+  function playCurrentFragment() {
+    if (paused) {
+      waitingNext = true;
+      return;
+    }
+    if (fragmentIndex >= fragments.length) {
+      ended();
+      return;
+    }
+
+    lastFragmentIndex = fragmentIndex;
+    player.src = fragments[fragmentIndex++];
+    player.playbackRate = rate;
+    player.onended = () => {
+      if (paused) {
+        waitingNext = true;
+        return;
+      }
+      delayTimer = setTimeout(() => {
+        delayTimer = null;
+        playCurrentFragment();
+      }, 350);
+    };
+    player.onerror = () => reportPlaybackError(player.error ?? new Error("Fitxer d'àudio no disponible."));
+    player.play().catch(reportPlaybackError);
+  }
+
+  function playFragment(index) {
+    clearTimeout(delayTimer);
+    delayTimer = null;
+    player.pause();
+    player.src = fragments[index];
+    player.currentTime = 0;
+    player.playbackRate = rate;
+    player.onended = () => {};
+    player.onerror = () => reportPlaybackError(player.error ?? new Error("Fitxer d'àudio no disponible."));
+    player.play().catch(reportPlaybackError);
+  }
+
+  return {
+    speak(files, onComplete = () => {}, onError = () => {}) {
+      if (!Array.isArray(files) || files.length === 0) return false;
+      this.stop();
+      fragments = [...files];
+      fragmentIndex = 0;
+      lastFragmentIndex = -1;
+      paused = false;
+      waitingNext = false;
+      ended = onComplete;
+      failed = onError;
+      playCurrentFragment();
+      return true;
+    },
+    setRate(value) {
+      rate = Number(value);
+      player.playbackRate = rate;
+    },
+    repeatLast() {
+      if (lastFragmentIndex < 0) return false;
+      playFragment(lastFragmentIndex);
+      return true;
+    },
+    pause() {
+      paused = true;
+      if (delayTimer) {
+        clearTimeout(delayTimer);
+        delayTimer = null;
+        waitingNext = true;
+      }
+      player.pause();
+    },
+    resume() {
+      if (!paused) return;
+      paused = false;
+      if (waitingNext) {
+        waitingNext = false;
+        playCurrentFragment();
+      } else {
+        player.play().catch(reportPlaybackError);
+      }
+    },
+    stop() {
+      clearTimeout(delayTimer);
+      delayTimer = null;
+      paused = false;
+      waitingNext = false;
+      lastFragmentIndex = -1;
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+    }
+  };
+}
