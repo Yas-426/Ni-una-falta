@@ -292,7 +292,7 @@ function renderDictation(item, session, position) {
   if (usesBundledAudio) {
     warning.hidden = false;
     warning.classList.add("voice-ready");
-    warning.textContent = "Àudio inclòs amb l'aplicació. No cal instal·lar cap veu.";
+    warning.textContent = "Àudio inclòs, sense instal·lacions. Si Windows ofereix una veu catalana, instal·la-la a Configuració > Hora i idioma > Idioma i regió > Català > Opcions d'idioma; després, reinicia el navegador.";
   }
   voice.waitForVoices().then(availableVoices => {
     if (!dialog.open || renderedDictationId !== item.id) return;
