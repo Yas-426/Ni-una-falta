@@ -16,6 +16,10 @@ const feedbackRegion = document.querySelector("#session-feedback");
 const actions = document.querySelector("#dialog-actions");
 const voice = createSpeechProvider();
 const bundledAudio = createBundledAudioProvider();
+const feedbackSounds = {
+  correct: new Audio(new URL("../correct.mp3", import.meta.url)),
+  incorrect: new Audio(new URL("../incorrect.mp3", import.meta.url))
+};
 let state = loadState();
 let levels = [];
 let contentByLevel = new Map();
@@ -56,6 +60,16 @@ function showToast(message) {
   region.innerHTML = `<div class="toast" role="status">${escapeHTML(message)}</div>`;
   clearTimeout(toastHandle);
   toastHandle = setTimeout(() => { region.replaceChildren(); }, 4200);
+}
+
+function playFeedbackSound(correct) {
+  const sound = correct ? feedbackSounds.correct : feedbackSounds.incorrect;
+  sound.pause();
+  sound.currentTime = 0;
+  const playback = sound.play();
+  if (playback?.catch) {
+    playback.catch(error => console.error("No s'ha pogut reproduir el so de la resposta.", error));
+  }
 }
 
 function renderNotebook() {
@@ -530,6 +544,7 @@ function showExerciseFeedback(item, correct) {
 }
 
 function finishAnswer(rule, correct) {
+  playFeedbackSound(correct);
   currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct };
   registerResult(rule, correct);
   persistSession(currentLevel, currentSession);
