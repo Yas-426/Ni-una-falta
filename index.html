@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ed">
+  <meta name="description" content="Practica català cada dia i millora l'ortografia, pas a pas.">
+  <title>Ni una falta — practica català</title>
+  <link rel="icon" href="assets/llapis.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#inici" aria-label="Ni una falta, inici">
+      <img src="assets/llapis.svg" alt="" width="34" height="34">
+      <span>Ni una falta</span>
+    </a>
+    <nav aria-label="Navegació principal">
+      <a href="#nivells">Nivells</a>
+      <a href="#quadern">Quadern d'errors</a>
+    </nav>
+    <div class="streak" aria-label="Ratxa actual"><span aria-hidden="true">🔥</span> <strong id="streak-count">0</strong><span>dies</span></div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" id="inici">
+      <div class="hero-copy">
+        <p class="eyebrow">Vint minuts al dia. Un pas cada vegada.</p>
+        <h1>Escriu en català<br><em>ni una falta.</em></h1>
+        <p>Practica una mica cada dia, reforça allò que et costa i avança fins al nivell de les PAU.</p>
+        <button class="button button-primary" id="continue-button">Comença la sessió d'avui <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="daily-card">
+        <div class="daily-top"><span>OBJECTIU D'AVUI</span><span id="daily-minutes-label">0 / 20 min</span></div>
+        <div class="progress-track" role="progressbar" aria-label="Objectiu diari" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" id="daily-progress"><span></span></div>
+        <div class="timer" id="timer" aria-live="polite">20:00</div>
+        <p>El teu temps de pràctica comença quan iniciïs una activitat.</p>
+      </div>
+    </section>
+
+    <section class="section" id="nivells">
+      <div class="section-heading">
+        <div><p class="eyebrow">EL TEU RECORREGUT</p><h2>Mapa de nivells</h2></div>
+        <p>Supera cada nivell amb un 80 % d'encerts per desbloquejar el següent.</p>
+      </div>
+      <div class="level-grid" id="level-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="section notebook-section" id="quadern">
+      <div class="section-heading">
+        <div><p class="eyebrow">APRENENTATGE PERSONALITZAT</p><h2>El meu quadern d'errors</h2></div>
+        <p>Les regles que necessites practicar tornen a aparèixer en les sessions següents.</p>
+      </div>
+      <div class="notebook-card" id="notebook-content"></div>
+    </section>
+  </main>
+
+  <footer><span>Ni una falta</span><span>Aprendre català, pas a pas.</span></footer>
+
+  <dialog id="exercise-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div><p class="eyebrow" id="dialog-eyebrow">NIVELL 1</p><h2 id="dialog-title">Sessió de pràctica</h2></div>
+        <button class="icon-button" id="close-dialog" aria-label="Tanca l'activitat">×</button>
+      </div>
+      <div class="session-progress">
+        <div class="progress-track"><span id="session-progress-bar"></span></div>
+        <span id="session-progress-label">0 / 0</span>
+      </div>
+      <div id="exercise-content"></div>
+      <div id="session-feedback" aria-live="polite"></div>
+      <div class="dialog-actions" id="dialog-actions"></div>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
