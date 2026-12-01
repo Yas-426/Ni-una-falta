@@ -146,17 +146,40 @@ function createSession(level) {
 }
 
 function restoreSession(level) {
-  const saved = state.sessions[level];
+  const saved = state.sessions?.[level];
   if (!saved || saved.finished) return createSession(level);
   const data = contentByLevel.get(level);
-  const exerciseItems = saved.itemIds.filter(id => !id.startsWith("dictation:"))
-    .map(id => data.exercises.find(item => item.id === id)).filter(Boolean);
+  const itemIds = saved.itemIds;
+  const dictationExists = data.texts.some(text => text.id === saved.dictationId);
+  const exerciseIds = Array.isArray(itemIds) ? itemIds.slice(1) : [];
+  const exerciseItems = exerciseIds.map(id => data.exercises.find(item => item.id === id));
+  const answers = saved.answers;
+  const canResume = Array.isArray(itemIds)
+    && dictationExists
+    && itemIds[0] === `dictation:${saved.dictationId}`
+    && exerciseIds.length === data.exercises.length
+    && new Set(itemIds).size === itemIds.length
+    && exerciseItems.every(Boolean)
+    && Number.isInteger(saved.index)
+    && saved.index >= 0
+    && saved.index < itemIds.length
+    && answers !== null
+    && typeof answers === "object"
+    && !Array.isArray(answers)
+    && Object.entries(answers).every(([id, answer]) => itemIds.includes(id) && typeof answer?.correct === "boolean");
+
+  if (!canResume) {
+    console.warn(`La sessió desada del nivell ${level} és incompatible; se n'iniciarà una de nova.`);
+    showToast("La sessió desada no era compatible i s'ha reiniciat. Els nivells superats es conserven.");
+    return createSession(level);
+  }
+
   return {
     dictationId: saved.dictationId,
-    itemIds: saved.itemIds,
+    itemIds,
     exerciseItems,
     index: saved.index,
-    answers: saved.answers ?? {}
+    answers
   };
 }
 
@@ -540,7 +563,13 @@ function renderCurrentItem() {
   const items = allItems(currentLevel, currentSession);
   const item = items.find(candidate => candidate.id === currentSession.itemIds[currentIndex]);
   if (!item) {
-    reportError("No s'ha pogut recuperar l'activitat desada.", new Error(`Activitat desconeguda: ${currentSession.itemIds[currentIndex]}`));
+    const error = new Error(`Activitat desconeguda: ${currentSession.itemIds[currentIndex]}`);
+    console.error("La sessió no conté l'activitat que tocava mostrar.", error);
+    showToast("No s'ha pogut recuperar aquesta activitat. La sessió s'ha reiniciat.");
+    currentSession = createSession(currentLevel);
+    currentIndex = 0;
+    persistSession(currentLevel, currentSession);
+    renderCurrentItem();
     return;
   }
   document.querySelector("#dialog-eyebrow").textContent = `NIVELL ${currentLevel}`;
