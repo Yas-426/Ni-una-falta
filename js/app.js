@@ -305,9 +305,9 @@ function renderDictation(item, session, position) {
     const expected = normalize(item.text);
     const actual = normalize(answer);
     const correct = expected === actual;
-    const rule = "Dictat: " + contentByLevel.get(Number(document.querySelector("#dialog-eyebrow").dataset.level)).focus;
+    const rule = "Repassa les regles del nivell: " + contentByLevel.get(Number(document.querySelector("#dialog-eyebrow").dataset.level)).focus + ".";
     showDictationFeedback(item.text, answer, correct, rule);
-    finishAnswer(rule, correct, answer);
+    finishAnswer(rule, correct);
   }, () => textBox.value.trim().length > 0);
 }
 
@@ -315,18 +315,47 @@ function showDictationFeedback(expected, actual, correct, rule) {
   const feedback = document.createElement("div");
   feedback.className = `feedback ${correct ? "correct" : "incorrect"}`;
   if (correct) {
-    feedback.textContent = `Molt bé! Has escrit el dictat correctament. ${rule}`;
+    feedback.textContent = "Molt bé! Has escrit el dictat correctament.";
   } else {
     const expectedWords = expected.split(/\s+/u);
     const actualWords = actual.split(/\s+/u);
-    let markup = "";
-    const size = Math.max(expectedWords.length, actualWords.length);
-    for (let index = 0; index < size; index += 1) {
-      if (!expectedWords[index]) markup += `<span class="diff-error">${escapeHTML(actualWords[index])}</span> `;
-      else if (!actualWords[index]) markup += `<span class="diff-error">${escapeHTML(expectedWords[index])}</span> `;
-      else if (normalize(expectedWords[index]) === normalize(actualWords[index])) markup += `<span class="diff-correct">${escapeHTML(actualWords[index])}</span> `;
-      else markup += `<span class="diff-error" title="S'escriu: ${escapeHTML(expectedWords[index])}">${escapeHTML(actualWords[index])}</span> `;
+    const rows = expectedWords.length + 1;
+    const columns = actualWords.length + 1;
+    const distances = Array.from({ length: rows }, () => Array(columns).fill(0));
+    for (let row = 0; row < rows; row += 1) distances[row][0] = row;
+    for (let column = 0; column < columns; column += 1) distances[0][column] = column;
+    for (let row = 1; row < rows; row += 1) {
+      for (let column = 1; column < columns; column += 1) {
+        const sameWord = stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1]);
+        distances[row][column] = sameWord
+          ? distances[row - 1][column - 1]
+          : 1 + Math.min(distances[row - 1][column - 1], distances[row - 1][column], distances[row][column - 1]);
+      }
     }
+    const differences = [];
+    let row = expectedWords.length;
+    let column = actualWords.length;
+    while (row || column) {
+      if (row && column && stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1])) {
+        differences.push({ kind: "correct", word: actualWords[column - 1] });
+        row -= 1;
+        column -= 1;
+      } else if (row && column && distances[row][column] === distances[row - 1][column - 1] + 1) {
+        differences.push({ kind: "error", word: actualWords[column - 1], expected: expectedWords[row - 1] });
+        row -= 1;
+        column -= 1;
+      } else if (row && distances[row][column] === distances[row - 1][column] + 1) {
+        differences.push({ kind: "error", word: expectedWords[row - 1], expected: expectedWords[row - 1] });
+        row -= 1;
+      } else {
+        differences.push({ kind: "error", word: actualWords[column - 1] });
+        column -= 1;
+      }
+    }
+    const markup = differences.reverse().map(difference => {
+      const title = difference.expected ? ` title="S'escriu: ${escapeHTML(difference.expected)}"` : "";
+      return `<span class="${difference.kind === "correct" ? "diff-correct" : "diff-error"}"${title}>${escapeHTML(difference.word)}</span>`;
+    }).join(" ");
     feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong><p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
   }
   feedbackRegion.replaceChildren(feedback);
@@ -393,7 +422,7 @@ function renderExercise(item) {
       correct = normalize(answer) === normalize(item.answer);
     }
     showExerciseFeedback(item, correct);
-    finishAnswer(item.rule, correct, answer);
+    finishAnswer(item.rule, correct);
   }, () => item.type === "detect" || String(draftAnswer ?? "").trim().length > 0);
 }
 
@@ -438,7 +467,7 @@ function showExerciseFeedback(item, correct) {
   feedbackRegion.replaceChildren(result);
 }
 
-function finishAnswer(rule, correct, answer) {
+function finishAnswer(rule, correct) {
   currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct };
   registerResult(rule, correct);
   persistSession(currentLevel, currentSession);
@@ -449,7 +478,6 @@ function finishAnswer(rule, correct, answer) {
     document.querySelector("#session-feedback .feedback")?.setAttribute("tabindex", "-1");
     document.querySelector("#session-feedback .feedback")?.focus();
   }
-  void answer;
 }
 
 function advanceSession() {
@@ -574,6 +602,13 @@ async function initialize() {
     [firstLevel, secondLevel].forEach(data => {
       if (!Array.isArray(data.texts) || data.texts.length < 15 || !Array.isArray(data.exercises) || data.exercises.length < 40) {
         throw new Error(`El nivell ${data.level} necessita almenys 15 textos i 40 exercicis.`);
+      }
+      const types = new Set(data.exercises.map(item => item.type));
+      if (!["gap", "choice", "detect", "accents"].every(type => types.has(type))) {
+        throw new Error(`El nivell ${data.level} no inclou tots els tipus d'exercici obligatoris.`);
+      }
+      if (new Set(data.exercises.map(item => item.id)).size !== data.exercises.length) {
+        throw new Error(`El nivell ${data.level} conté identificadors d'exercici repetits.`);
       }
       contentByLevel.set(data.level, data);
     });
