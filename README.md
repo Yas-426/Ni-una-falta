@@ -25,4 +25,8 @@ Per incorporar un nivell nou, afegeix-ne les dades a `data/nivell-N.json` i conn
 
 ## Veu i dades
 
-El dictat utilitza `speechSynthesis` amb `ca-ES` i intenta seleccionar una veu catalana disponible. Si el dispositiu no en té cap, es mostra un avís i es pot continuar escrivint. La capa de veu és a `js/voice.js`; el progrés, la ratxa i el quadern d'errors es desen a `localStorage`.
+Els dictats dels nivells 1 i 2 inclouen fragments d'àudio en català generats localment amb eSpeak NG 1.52.0. Es reprodueixen directament des de l'aplicació, sense instal·lar veus, connectar-se a serveis externs ni configurar cap clau. La velocitat es pot ajustar i també es pot pausar, reprendre o repetir l'últim fragment. La veu del navegador mitjançant `speechSynthesis` amb `ca-ES` continua disponible com a alternativa per als dictats sense àudio inclòs.
+
+Els fitxers es desen a `assets/audio/nivell-1/` i `assets/audio/nivell-2/`; cada dictat n'indica les rutes al camp `audio`. Per regenerar-los o afegir-ne per a textos nous, cal tenir eSpeak NG 1.52.0 disponible localment i executar `tools/genera-audios.js` amb les variables `ESPEAK_NG_BIN` (ruta a `espeak-ng.exe`) i `ESPEAK_DATA_PATH` (ruta a `espeak-ng-data`) configurades. La generació no envia els textos a cap servei.
+
+La capa de reproducció és a `js/voice.js`. El progrés, la ratxa i el quadern d'errors es desen a `localStorage`.
