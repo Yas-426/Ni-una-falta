@@ -37,8 +37,14 @@ function normalize(value) {
     .replace(/\s+/gu, " ").trim();
 }
 
+function normalizeDictation(value) {
+  return String(value).normalize("NFC")
+    .replace(/[¿?¡!,.;:…“”()]/gu, " ")
+    .replace(/\s+/gu, " ").trim();
+}
+
 function stripWord(value) {
-  return String(value).normalize("NFC").toLocaleLowerCase("ca")
+  return String(value).normalize("NFC")
     .replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+$/gu, "");
 }
 
@@ -349,8 +355,8 @@ function renderDictation(item, session, position) {
   actions.replaceChildren();
   addCheckButton(() => {
     const answer = textBox.value;
-    const expected = normalize(item.text);
-    const actual = normalize(answer);
+    const expected = normalizeDictation(item.text);
+    const actual = normalizeDictation(answer);
     const correct = expected === actual;
     const rule = "Repassa les regles del nivell: " + contentByLevel.get(Number(document.querySelector("#dialog-eyebrow").dataset.level)).focus + ".";
     showDictationFeedback(item.text, answer, correct, rule);
