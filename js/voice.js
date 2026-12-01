@@ -19,7 +19,7 @@ export function createSpeechProvider() {
   let fragments = [];
   let fragmentIndex = 0;
   let lastFragment = "";
-  let rate = 1;
+  let rate = 0.9;
   let pitch = 1;
   let paused = false;
   let waitingNext = false;
@@ -140,6 +140,7 @@ export function createSpeechProvider() {
       clearTimeout(delayTimer);
       paused = false;
       waitingNext = false;
+      lastFragment = "";
       synthesis?.cancel();
     }
   };
