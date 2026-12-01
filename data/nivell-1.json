@@ -21,7 +21,7 @@
   ],
   "exercises": [
     {"id":"g01","type":"gap","prompt":"La ___ va arribar a la biblioteca abans de les cinc.","answer":"bibliotecària","rule":"Bibliotecària s'escriu amb b, com biblioteca."},
-    {"id":"g02","type":"gap","prompt":"Jo, demà ___ a visitar els avis. (venir)","answer":"vindré","rule":"La primera persona del singular del futur de venir és vindré, amb v."},
+    {"id":"g02","type":"gap","prompt":"Demà jo ___ a visitar els avis. (venir)","answer":"vindré","rule":"La primera persona del singular del futur de venir és vindré, amb v."},
     {"id":"g03","type":"gap","prompt":"L'any passat, l'avi ___ l'hort cada matí. (regar)","answer":"regava","rule":"El passat habitual de regar és regava; s'escriu amb g davant de a."},
     {"id":"g04","type":"gap","prompt":"La Júlia ___ a pilota al pati cada tarda. (jugar)","answer":"juga","rule":"La tercera persona del present de jugar és juga: s'escriu amb g davant de a."},
     {"id":"g05","type":"gap","prompt":"A l'hivern encenem l'___.","answer":"estufa","rule":"Estufa comença per vocal i va precedida de l'article apostrofat l'."},
