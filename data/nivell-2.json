@@ -27,7 +27,7 @@
     {"id":"g05","type":"gap","prompt":"T'ho explico ___ vull ajudar-te.","answer":"perquè","rule":"Perquè, junt i amb accent, expressa causa o finalitat."},
     {"id":"g06","type":"gap","prompt":"A la motxilla ___ duc els llibres.","answer":"hi","rule":"Hi substitueix un complement de lloc: a la motxilla."},
     {"id":"g07","type":"gap","prompt":"Aquest conte? Ja ___ he llegit.","answer":"l'","rule":"El pronom feble el s'apostrofa davant de vocal: l'he llegit."},
-    {"id":"g08","type":"gap","prompt":"El pagès ___ la terra cada matí.","answer":"cava","rule":"Cavar (remoure la terra) s'escriu amb v."},
+    {"id":"g08","type":"gap","prompt":"El pagès ___ la terra cada matí. (cavar)","answer":"cava","rule":"Cavar, que vol dir remoure la terra, s'escriu amb v; aquí la forma és cava."},
     {"id":"g09","type":"gap","prompt":"La ___ és una llengua romànica.","answer":"llengua","rule":"Llengua s'escriu amb ll inicial i gu."},
     {"id":"g10","type":"gap","prompt":"Hem vist un ___ al riu.","answer":"peix","rule":"Peix s'escriu amb ix al final."},
     {"id":"c01","type":"choice","prompt":"Tria: ___ no has vingut ahir?","answer":"Per què","options":["Per què","Perquè","Per que"],"rule":"Per què, separat i amb accent, introdueix una pregunta."},
