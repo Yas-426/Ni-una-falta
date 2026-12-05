@@ -25,8 +25,10 @@ Per incorporar un nivell nou, afegeix-ne les dades a `data/nivell-N.json` i conn
 
 ## Veu i dades
 
-Els dictats dels nivells 1 i 2 inclouen fragments d'àudio en català generats localment amb eSpeak NG 1.52.0. Si el navegador ja té una veu catalana disponible, l'aplicació la prioritza; altrament, reprodueix l'àudio inclòs. La velocitat inicial és més pausada i es pot ajustar; també es pot pausar, reprendre o repetir l'últim fragment. A Windows, es pot provar d'afegir una veu des de **Configuració > Hora i idioma > Idioma i regió > Català > Opcions d'idioma** (si el sistema n'ofereix una) i reiniciar el navegador.
+Els dictats dels nivells 1 i 2 inclouen fragments d'àudio en català generats localment amb Piper i la veu catalana `ca_ES-upc_ona-medium`. Si el navegador ja té una veu catalana disponible, l'aplicació la prioritza; altrament, reprodueix l'àudio inclòs. La velocitat inicial és més pausada i es pot ajustar; també es pot pausar, reprendre o repetir l'últim fragment. A Windows, es pot provar d'afegir una veu des de **Configuració > Hora i idioma > Idioma i regió > Català > Opcions d'idioma** (si el sistema n'ofereix una) i reiniciar el navegador.
 
-Els fitxers es desen a `assets/audio/nivell-1/` i `assets/audio/nivell-2/`; cada dictat n'indica les rutes al camp `audio`. Per regenerar-los o afegir-ne per a textos nous, cal tenir eSpeak NG 1.52.0 disponible localment i executar `tools/genera-audios.js` amb les variables `ESPEAK_NG_BIN` (ruta a `espeak-ng.exe`) i `ESPEAK_DATA_PATH` (ruta a `espeak-ng-data`) configurades. La generació no envia els textos a cap servei.
+Els fitxers es desen a `assets/audio/nivell-1/` i `assets/audio/nivell-2/`; cada dictat n'indica les rutes al camp `audio`. Per regenerar-los o afegir-ne per a textos nous, cal instal·lar Piper (`pip install piper-tts`), descarregar la veu `ca_ES-upc_ona-medium` (fitxers `.onnx` i `.onnx.json`, a `rhasspy/piper-voices` de Hugging Face) i executar `tools/genera-audios.js` amb les variables `PIPER_VOICE` (ruta al fitxer `.onnx`) i, si `piper` no és al `PATH`, `PIPER_BIN`. La generació no envia els textos a cap servei.
+
+La veu s'ha entrenat amb el corpus UPC FestCat ([collectivat.cat/asr](https://collectivat.cat/asr#upc-festcat-tts-corpora)), amb llicència [CC BY-SA 3.0 ES](https://creativecommons.org/licenses/by-sa/3.0/es/). Els fitxers d'àudio es distribueixen amb aquesta mateixa llicència i atribució.
 
 La capa de reproducció és a `js/voice.js`. El progrés, la ratxa i el quadern d'errors es desen a `localStorage`.

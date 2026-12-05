@@ -261,7 +261,7 @@ function renderDictation(item, session, position) {
     <p class="voice-message" data-voice-warning hidden></p>
     <textarea class="answer-input" rows="5" aria-label="Escriu el text del dictat" placeholder="Escriu aquí el text que has sentit..."></textarea>
     <p class="attribution">Text: ${escapeHTML(item.author)} · ${escapeHTML(item.license)}</p>
-    ${usesBundledAudio ? '<p class="attribution">Veu sintètica catalana inclosa: eSpeak NG 1.52.0.</p>' : ""}`;
+    ${usesBundledAudio ? '<p class="attribution">Veu sintètica: Piper, model «upc_ona» (dades UPC FestCat, <a href="https://creativecommons.org/licenses/by-sa/3.0/es/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0 ES</a>).</p>' : ""}`;
   exerciseContent.replaceChildren(card);
   const warning = card.querySelector("[data-voice-warning]");
   const textBox = card.querySelector("textarea");
