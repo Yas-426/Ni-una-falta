@@ -33,20 +33,24 @@ function escapeHTML(value) {
   })[character]);
 }
 
+function unifyApostrophes(value) {
+  return String(value).normalize("NFC").replace(/[’‘ʼ´`]/gu, "'");
+}
+
 function normalize(value) {
-  return String(value).normalize("NFC").toLocaleLowerCase("ca")
+  return unifyApostrophes(value).toLocaleLowerCase("ca")
     .replace(/[¿?¡!,.;:…“”()]/gu, " ")
     .replace(/\s+/gu, " ").trim();
 }
 
 function normalizeDictation(value) {
-  return String(value).normalize("NFC")
+  return unifyApostrophes(value)
     .replace(/[¿?¡!,.;:…“”()]/gu, " ")
     .replace(/\s+/gu, " ").trim();
 }
 
 function stripWord(value) {
-  return String(value).normalize("NFC")
+  return unifyApostrophes(value)
     .replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+$/gu, "");
 }
 
@@ -559,6 +563,7 @@ function finishAnswer(rule, correct) {
 
 function advanceSession() {
   voice.stop();
+  bundledAudio.stop();
   currentIndex += 1;
   currentSession.index = currentIndex;
   persistSession(currentLevel, currentSession);
@@ -646,9 +651,18 @@ function beginLevel(level) {
     currentSession = createSession(level);
     currentIndex = 0;
   }
+  const alreadyAnswered = Boolean(currentSession.answers[currentSession.itemIds[currentIndex]]);
+  if (alreadyAnswered) {
+    currentIndex += 1;
+    currentSession.index = currentIndex;
+  }
   state.activeLevel = level;
   persistSession(level, currentSession);
-  renderCurrentItem();
+  if (currentIndex >= currentSession.itemIds.length) {
+    finishSession();
+  } else {
+    renderCurrentItem();
+  }
   dialog.showModal();
 }
 
