@@ -1,5 +1,6 @@
 import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
+import { pickExercises } from "./session.js";
 
 const LEVEL_COUNT = 10;
 const PASS_MARK = 0.8;
@@ -119,10 +120,7 @@ function allItems(level, session) {
 function createSession(level) {
   const data = contentByLevel.get(level);
   const dictation = data.texts[Math.floor(Math.random() * data.texts.length)];
-  const dueRules = new Set(Object.entries(state.mistakes)
-    .filter(([, item]) => item.nextReview <= Date.now())
-    .map(([rule]) => rule));
-  const exercises = [...data.exercises].sort((a, b) => Number(dueRules.has(b.rule)) - Number(dueRules.has(a.rule)));
+  const exercises = pickExercises(data.exercises, state.mistakes, Date.now());
   return {
     dictationId: dictation.id,
     itemIds: [`dictation:${dictation.id}`, ...exercises.map(item => item.id)],
@@ -144,7 +142,8 @@ function restoreSession(level) {
   const canResume = Array.isArray(itemIds)
     && dictationExists
     && itemIds[0] === `dictation:${saved.dictationId}`
-    && exerciseIds.length === data.exercises.length
+    && exerciseIds.length > 0
+    && exerciseIds.length <= data.exercises.length
     && new Set(itemIds).size === itemIds.length
     && exerciseItems.every(Boolean)
     && Number.isInteger(saved.index)

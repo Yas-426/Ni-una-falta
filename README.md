@@ -36,7 +36,7 @@ Després, tria una opció:
 
 ## Ús
 
-1. Tria un nivell al mapa. Cada sessió té **un dictat i 40 exercicis**.
+1. Tria un nivell al mapa. Cada sessió té **un dictat i 30 exercicis**: primer els de les regles que has fallat i et toca repassar, i la resta a l'atzar.
 2. Respon i prem **Comprova la resposta**: veuràs la regla que s'hi aplica.
 3. En acabar, si arribes al **80 %**, s'obre el nivell següent.
 
@@ -63,7 +63,7 @@ tools/genera-audios.js  generador d'àudios
 
 ## Afegir contingut
 
-Els continguts són a `data/nivell-1.json` i `data/nivell-2.json`. Un nivell complet necessita **almenys 15 dictats i 40 exercicis**, amb els quatre tipus representats. Cada exercici té un `id` únic dins del nivell, un `type`, un `prompt` i una explicació (`rule`).
+Els continguts són a `data/nivell-1.json` i `data/nivell-2.json`. Un nivell complet necessita **almenys 15 dictats i 40 exercicis** (cada sessió n'agafa 30), amb els quatre tipus representats. Cada exercici té un `id` únic dins del nivell, un `type`, un `prompt` i una explicació (`rule`).
 
 | `type` | Camps específics |
 |---|---|
