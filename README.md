@@ -85,7 +85,7 @@ Si el navegador té una veu catalana, l'aplicació la fa servir. Si no, reprodue
 
 Per regenerar-los:
 
-1. Instal·la Piper: `pip install piper-tts`.
+1. Instal·la Piper (`pip install piper-tts`) i ffmpeg: Piper escriu WAV i el generador el converteix a MP3.
 2. Descarrega els fitxers `.onnx` i `.onnx.json` de la veu des de `rhasspy/piper-voices`, a Hugging Face.
 3. Executa:
 
