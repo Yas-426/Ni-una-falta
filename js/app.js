@@ -580,9 +580,10 @@ function finishSession() {
   const percentage = Math.round(correctCount / answers.length * 100);
   state.levelResults[currentLevel] = percentage;
   const passed = percentage >= PASS_MARK * 100;
+  const hasNextLevel = contentByLevel.has(currentLevel + 1);
   if (passed && !state.completedLevels.includes(currentLevel)) {
     state.completedLevels.push(currentLevel);
-    state.unlockedLevel = Math.min(2, currentLevel + 1);
+    state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(highestAvailableLevel(), currentLevel + 1));
   }
   currentSession.finished = true;
   state.activeLevel = null;
@@ -596,7 +597,7 @@ function finishSession() {
   content.innerHTML = `<div class="celebration-icon" aria-hidden="true">${passed ? "🎉" : "✏️"}</div>
     <h3>${passed ? "Nivell superat!" : "Bon esforç!"}</h3>
     <p>Has encertat ${correctCount} de ${answers.length} activitats (${percentage} %).</p>
-    <p>${passed ? currentLevel < 2 ? "El nivell següent ja està desbloquejat." : "Has completat els nivells disponibles. Aviat hi haurà nous reptes." : "Cal arribar al 80 % per superar el nivell. Pots tornar-ho a provar quan vulguis."}</p>`;
+    <p>${passed ? hasNextLevel ? "El nivell següent ja està desbloquejat." : "Has completat els nivells disponibles. Aviat hi haurà nous reptes." : "Cal arribar al 80 % per superar el nivell. Pots tornar-ho a provar quan vulguis."}</p>`;
   exerciseContent.replaceChildren(content);
   feedbackRegion.replaceChildren();
   actions.replaceChildren();
@@ -609,10 +610,10 @@ function finishSession() {
   const retry = document.createElement("button");
   retry.type = "button";
   retry.className = "button button-primary";
-  retry.textContent = passed && currentLevel < 2 ? "Continua al nivell següent" : "Repeteix el nivell";
+  retry.textContent = passed && hasNextLevel ? "Continua al nivell següent" : "Repeteix el nivell";
   retry.addEventListener("click", () => {
     dialog.close();
-    beginLevel(passed && currentLevel < 2 ? currentLevel + 1 : currentLevel);
+    beginLevel(passed && hasNextLevel ? currentLevel + 1 : currentLevel);
   });
   actions.append(retry);
 }
