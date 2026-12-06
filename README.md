@@ -46,7 +46,7 @@ Després, tria una opció:
 |:---:|---|:---:|
 | 1 | Els primers passos: b/v, g/j, h, essa sorda i sonora, accents i apostrofació | Disponible |
 | 2 | Sons que es confonen: x/ix/tx, ny, l·l, dièresi, *per què*/*perquè*, *hi*/*ho* | Disponible |
-| 3–10 | Apareixen al mapa, però encara no tenen activitats | En preparació |
+| 3–10 | Apareixen al mapa, però encara no tenen activitats (`available` no marcat) | En preparació |
 
 ## Estructura del projecte
 
@@ -72,7 +72,7 @@ Els continguts són a `data/nivell-1.json` i `data/nivell-2.json`. Un nivell com
 | `detect` | `prompt` amb cada paraula clicable entre `**dobles asteriscos**`, i la llista `errors` (buida si tot és correcte) |
 | `accents` | `answer`: la frase completa corregida |
 
-Cada dictat té `id`, `text`, `author`, `license` i `audio`. Per incorporar un nivell nou, crea `data/nivell-N.json` i connecta'l al carregador de `js/app.js`. Els noms dels deu nivells són a `data/nivells.json`.
+Cada dictat té `id`, `text`, `author`, `license` i `audio`. Per incorporar un nivell nou, crea `data/nivell-N.json` (amb `"level": N`) i posa `"available": true` al nivell corresponent de `data/nivells.json`. No cal tocar `js/app.js`: l'aplicació carrega sola tots els nivells marcats com a disponibles i els valida en arrencar.
 
 ## Veu i àudios
 

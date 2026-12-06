@@ -580,9 +580,10 @@ function finishSession() {
   const percentage = Math.round(correctCount / answers.length * 100);
   state.levelResults[currentLevel] = percentage;
   const passed = percentage >= PASS_MARK * 100;
+  const hasNextLevel = contentByLevel.has(currentLevel + 1);
   if (passed && !state.completedLevels.includes(currentLevel)) {
     state.completedLevels.push(currentLevel);
-    state.unlockedLevel = Math.min(2, currentLevel + 1);
+    state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(highestAvailableLevel(), currentLevel + 1));
   }
   currentSession.finished = true;
   state.activeLevel = null;
@@ -596,7 +597,7 @@ function finishSession() {
   content.innerHTML = `<div class="celebration-icon" aria-hidden="true">${passed ? "🎉" : "✏️"}</div>
     <h3>${passed ? "Nivell superat!" : "Bon esforç!"}</h3>
     <p>Has encertat ${correctCount} de ${answers.length} activitats (${percentage} %).</p>
-    <p>${passed ? currentLevel < 2 ? "El nivell següent ja està desbloquejat." : "Has completat els nivells disponibles. Aviat hi haurà nous reptes." : "Cal arribar al 80 % per superar el nivell. Pots tornar-ho a provar quan vulguis."}</p>`;
+    <p>${passed ? hasNextLevel ? "El nivell següent ja està desbloquejat." : "Has completat els nivells disponibles. Aviat hi haurà nous reptes." : "Cal arribar al 80 % per superar el nivell. Pots tornar-ho a provar quan vulguis."}</p>`;
   exerciseContent.replaceChildren(content);
   feedbackRegion.replaceChildren();
   actions.replaceChildren();
@@ -609,10 +610,10 @@ function finishSession() {
   const retry = document.createElement("button");
   retry.type = "button";
   retry.className = "button button-primary";
-  retry.textContent = passed && currentLevel < 2 ? "Continua al nivell següent" : "Repeteix el nivell";
+  retry.textContent = passed && hasNextLevel ? "Continua al nivell següent" : "Repeteix el nivell";
   retry.addEventListener("click", () => {
     dialog.close();
-    beginLevel(passed && currentLevel < 2 ? currentLevel + 1 : currentLevel);
+    beginLevel(passed && hasNextLevel ? currentLevel + 1 : currentLevel);
   });
   actions.append(retry);
 }
@@ -666,39 +667,49 @@ function beginLevel(level) {
   dialog.showModal();
 }
 
+function validateLevelData(data) {
+  if (!Array.isArray(data.texts) || data.texts.length < 15 || !Array.isArray(data.exercises) || data.exercises.length < 40) {
+    throw new Error(`El nivell ${data.level} necessita almenys 15 textos i 40 exercicis.`);
+  }
+  const types = new Set(data.exercises.map(item => item.type));
+  if (!["gap", "choice", "detect", "accents"].every(type => types.has(type))) {
+    throw new Error(`El nivell ${data.level} no inclou tots els tipus d'exercici obligatoris.`);
+  }
+  if (new Set(data.exercises.map(item => item.id)).size !== data.exercises.length) {
+    throw new Error(`El nivell ${data.level} conté identificadors d'exercici repetits.`);
+  }
+}
+
+async function loadLevelData(level) {
+  const response = await fetch(`./data/nivell-${level}.json`);
+  if (!response.ok) throw new Error(`No s'ha pogut carregar el contingut del nivell ${level}.`);
+  const data = await response.json();
+  if (data.level !== level) throw new Error(`El fitxer del nivell ${level} declara el nivell ${data.level}.`);
+  validateLevelData(data);
+  return data;
+}
+
+function highestAvailableLevel() {
+  return Math.max(1, ...contentByLevel.keys());
+}
+
 async function initialize() {
   renderNotebook();
   try {
-    const [levelResponse, metadataResponse] = await Promise.all([
-      fetch("./data/nivell-1.json"),
-      fetch("./data/nivells.json")
-    ]);
-    if (!levelResponse.ok || !metadataResponse.ok) throw new Error("No s'han pogut carregar els fitxers de contingut.");
-    const firstLevel = await levelResponse.json();
-    const secondResponse = await fetch("./data/nivell-2.json");
-    if (!secondResponse.ok) throw new Error("No s'ha pogut carregar el contingut del nivell 2.");
-    const secondLevel = await secondResponse.json();
+    const metadataResponse = await fetch("./data/nivells.json");
+    if (!metadataResponse.ok) throw new Error("No s'ha pogut carregar el mapa de nivells.");
     levels = await metadataResponse.json();
-    [firstLevel, secondLevel].forEach(data => {
-      if (!Array.isArray(data.texts) || data.texts.length < 15 || !Array.isArray(data.exercises) || data.exercises.length < 40) {
-        throw new Error(`El nivell ${data.level} necessita almenys 15 textos i 40 exercicis.`);
-      }
-      const types = new Set(data.exercises.map(item => item.type));
-      if (!["gap", "choice", "detect", "accents"].every(type => types.has(type))) {
-        throw new Error(`El nivell ${data.level} no inclou tots els tipus d'exercici obligatoris.`);
-      }
-      if (new Set(data.exercises.map(item => item.id)).size !== data.exercises.length) {
-        throw new Error(`El nivell ${data.level} conté identificadors d'exercici repetits.`);
-      }
-      contentByLevel.set(data.level, data);
-    });
     if (!Array.isArray(levels) || levels.length !== LEVEL_COUNT) throw new Error("El mapa ha de contenir exactament deu nivells.");
-    state.unlockedLevel = Math.max(1, Math.min(2, state.unlockedLevel));
-    state.completedLevels.forEach(level => { state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(2, level + 1)); });
+    const loaded = await Promise.all(levels.filter(level => level.available).map(level => loadLevelData(level.level)));
+    loaded.forEach(data => contentByLevel.set(data.level, data));
+    if (!contentByLevel.size) throw new Error("Cap nivell té contingut publicat.");
+    const top = highestAvailableLevel();
+    state.unlockedLevel = Math.max(1, Math.min(top, state.unlockedLevel));
+    state.completedLevels.forEach(level => { state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(top, level + 1)); });
     renderLevels();
   } catch (error) {
-    reportError("No s'ha pogut iniciar l'aplicació. Comprova que l'obris amb Live Server i que els fitxers de dades siguin vàlids.", error);
-    document.querySelector("#level-grid").innerHTML = `<p role="alert">No s'han pogut carregar els nivells. Obre la carpeta amb Live Server i actualitza la pàgina.</p>`;
+    reportError("No s'ha pogut iniciar l'aplicació. Serveix la carpeta per HTTP (Live Server o python3 -m http.server) i comprova que els fitxers de dades siguin vàlids.", error);
+    document.querySelector("#level-grid").innerHTML = `<p role="alert">No s'han pogut carregar els nivells. Serveix la carpeta per HTTP i actualitza la pàgina.</p>`;
   }
 }
 
