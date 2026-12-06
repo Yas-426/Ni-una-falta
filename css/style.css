@@ -82,10 +82,10 @@ h1, h2, h3, p { margin-top: 0; }
 .facts dt { color: var(--muted); font-size: .82rem; }
 .facts dd { margin: 0; font-family: var(--serif); font-size: 1.75rem; font-weight: 700; color: var(--red-dark); line-height: 1.15; font-variant-numeric: tabular-nums; }
 
-.sample-page { position: relative; padding: 26px 28px 24px; background: var(--sheet) var(--rules); background-position: 0 2.35em; border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: var(--shadow-m); transform: rotate(-1.5deg); }
+.sample-page { position: relative; padding: 26px 28px 24px; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: var(--shadow-m); transform: rotate(-1.5deg); }
 .sample-page::after { content: ""; position: absolute; top: -12px; right: 32px; width: 78px; height: 24px; background: rgb(255 196 61 / 55%); transform: rotate(4deg); border-radius: 2px; }
 .sample-label { margin: 0 0 6px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.sample-text { margin: 0; font-family: var(--serif); font-size: 1.35rem; line-height: 1.85; }
+.sample-text { margin: 0; font-family: var(--serif); font-size: 1.35rem; line-height: 1.85; background: var(--rules); }
 .sample-text s { color: var(--red); text-decoration-thickness: 2px; }
 .sample-text ins { color: var(--green); font-weight: 700; text-decoration: none; }
 .sample-note { margin: 12px 0 0; color: var(--muted); font-size: .86rem; font-style: italic; }
