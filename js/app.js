@@ -666,35 +666,45 @@ function beginLevel(level) {
   dialog.showModal();
 }
 
+function validateLevelData(data) {
+  if (!Array.isArray(data.texts) || data.texts.length < 15 || !Array.isArray(data.exercises) || data.exercises.length < 40) {
+    throw new Error(`El nivell ${data.level} necessita almenys 15 textos i 40 exercicis.`);
+  }
+  const types = new Set(data.exercises.map(item => item.type));
+  if (!["gap", "choice", "detect", "accents"].every(type => types.has(type))) {
+    throw new Error(`El nivell ${data.level} no inclou tots els tipus d'exercici obligatoris.`);
+  }
+  if (new Set(data.exercises.map(item => item.id)).size !== data.exercises.length) {
+    throw new Error(`El nivell ${data.level} conté identificadors d'exercici repetits.`);
+  }
+}
+
+async function loadLevelData(level) {
+  const response = await fetch(`./data/nivell-${level}.json`);
+  if (!response.ok) throw new Error(`No s'ha pogut carregar el contingut del nivell ${level}.`);
+  const data = await response.json();
+  if (data.level !== level) throw new Error(`El fitxer del nivell ${level} declara el nivell ${data.level}.`);
+  validateLevelData(data);
+  return data;
+}
+
+function highestAvailableLevel() {
+  return Math.max(1, ...contentByLevel.keys());
+}
+
 async function initialize() {
   renderNotebook();
   try {
-    const [levelResponse, metadataResponse] = await Promise.all([
-      fetch("./data/nivell-1.json"),
-      fetch("./data/nivells.json")
-    ]);
-    if (!levelResponse.ok || !metadataResponse.ok) throw new Error("No s'han pogut carregar els fitxers de contingut.");
-    const firstLevel = await levelResponse.json();
-    const secondResponse = await fetch("./data/nivell-2.json");
-    if (!secondResponse.ok) throw new Error("No s'ha pogut carregar el contingut del nivell 2.");
-    const secondLevel = await secondResponse.json();
+    const metadataResponse = await fetch("./data/nivells.json");
+    if (!metadataResponse.ok) throw new Error("No s'ha pogut carregar el mapa de nivells.");
     levels = await metadataResponse.json();
-    [firstLevel, secondLevel].forEach(data => {
-      if (!Array.isArray(data.texts) || data.texts.length < 15 || !Array.isArray(data.exercises) || data.exercises.length < 40) {
-        throw new Error(`El nivell ${data.level} necessita almenys 15 textos i 40 exercicis.`);
-      }
-      const types = new Set(data.exercises.map(item => item.type));
-      if (!["gap", "choice", "detect", "accents"].every(type => types.has(type))) {
-        throw new Error(`El nivell ${data.level} no inclou tots els tipus d'exercici obligatoris.`);
-      }
-      if (new Set(data.exercises.map(item => item.id)).size !== data.exercises.length) {
-        throw new Error(`El nivell ${data.level} conté identificadors d'exercici repetits.`);
-      }
-      contentByLevel.set(data.level, data);
-    });
     if (!Array.isArray(levels) || levels.length !== LEVEL_COUNT) throw new Error("El mapa ha de contenir exactament deu nivells.");
-    state.unlockedLevel = Math.max(1, Math.min(2, state.unlockedLevel));
-    state.completedLevels.forEach(level => { state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(2, level + 1)); });
+    const loaded = await Promise.all(levels.filter(level => level.available).map(level => loadLevelData(level.level)));
+    loaded.forEach(data => contentByLevel.set(data.level, data));
+    if (!contentByLevel.size) throw new Error("Cap nivell té contingut publicat.");
+    const top = highestAvailableLevel();
+    state.unlockedLevel = Math.max(1, Math.min(top, state.unlockedLevel));
+    state.completedLevels.forEach(level => { state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(top, level + 1)); });
     renderLevels();
   } catch (error) {
     reportError("No s'ha pogut iniciar l'aplicació. Comprova que l'obris amb Live Server i que els fitxers de dades siguin vàlids.", error);
