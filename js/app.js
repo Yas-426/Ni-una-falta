@@ -882,6 +882,7 @@ function setupPdfControls() {
       document.querySelector("#pdf-status").textContent = "Escoltant. Parla o llegix el text en veu alta.";
       try { pdfRecognition.start(); } catch (error) { console.error("No s'ha pogut iniciar el reconeixement de veu.", error); }
     });
+  }
 }
 
 async function initialize() {
