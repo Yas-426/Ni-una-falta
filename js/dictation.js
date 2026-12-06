@@ -53,3 +53,11 @@ export function diffWords(expected, actual) {
   }
   return differences.reverse();
 }
+
+// Fracció de paraules del text esperat que l'alumne ha escrit bé (de 0 a 1).
+export function dictationScore(expected, actual) {
+  const total = expected.split(/\s+/u).filter(Boolean).length;
+  if (!total) return 1;
+  const wrong = diffWords(expected, actual).filter(item => item.kind === "error").length;
+  return Math.max(0, (total - wrong) / total);
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diffWords, normalizeDictation, stripWord, unifyApostrophes } from "../js/dictation.js";
+import { dictationScore, diffWords, normalizeDictation, stripWord, unifyApostrophes } from "../js/dictation.js";
 
 const errors = differences => differences.filter(item => item.kind === "error");
 
@@ -36,4 +36,14 @@ test("una paraula de més es marca com a error", () => {
 
 test("els espais sobrants no compten com a error", () => {
   assert.equal(errors(diffWords("el gat dorm", "  el   gat dorm ")).length, 0);
+});
+
+test("dictationScore: tot bé val 1, i cada error resta una paraula", () => {
+  assert.equal(dictationScore("el gat negre dorm", "el gat negre dorm"), 1);
+  assert.equal(dictationScore("el gat negre dorm", "el gat negra dorm"), 0.75);
+  assert.equal(dictationScore("el gat negre dorm", ""), 0);
+});
+
+test("dictationScore: mai no baixa de 0 encara que hi hagi paraules de més", () => {
+  assert.equal(dictationScore("hola", "adéu a tothom i bon dia"), 0);
 });
