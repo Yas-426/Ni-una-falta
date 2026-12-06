@@ -74,6 +74,10 @@ Els continguts són a `data/nivell-1.json` i `data/nivell-2.json`. Un nivell com
 
 Cada dictat té `id`, `text`, `author`, `license` i `audio`. Per incorporar un nivell nou, crea `data/nivell-N.json` (amb `"level": N`) i posa `"available": true` al nivell corresponent de `data/nivells.json`. No cal tocar `js/app.js`: l'aplicació carrega sola tots els nivells marcats com a disponibles i els valida en arrencar.
 
+## Comprovar els continguts
+
+Després d'editar un JSON, executa `node tools/valida-dades.js` (o `npm run validate`) per detectar errors abans d'obrir l'aplicació: exercicis sense buit, respostes fora de les opcions, àudios que falten, identificadors repetits... Amb `node --test tests/` s'executen també les proves.
+
 ## Veu i àudios
 
 Si el navegador té una veu catalana, l'aplicació la fa servir. Si no, reprodueix els àudios inclosos, generats amb **Piper** i la veu `ca_ES-upc_ona-medium`.
