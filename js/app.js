@@ -228,7 +228,7 @@ function renderPrompt(text, target) {
   target.replaceChildren(fragment);
 }
 
-function renderDictation(item, session, position) {
+function renderDictation(item) {
   const usesBundledAudio = Array.isArray(item.audio) && item.audio.length > 0;
   let speaker = usesBundledAudio ? bundledAudio : voice;
   let nativeVoiceAvailable = false;
@@ -375,7 +375,7 @@ function showDictationFeedback(expected, actual, correct, rule, score = correct 
 function renderExercise(item) {
   draftAnswer = null;
   if (item.type === "dictation") {
-    renderDictation(item, currentSession, currentIndex);
+    renderDictation(item);
     return;
   }
   const card = document.createElement("div");
@@ -504,7 +504,6 @@ function finishAnswer(rule, correct, score = correct ? 1 : 0) {
   currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct, score };
   registerResult(rule, correct);
   persistSession(currentLevel, currentSession);
-  saveState(state);
   document.querySelector("#session-progress-label").textContent = `${currentIndex + 1} / ${currentSession.itemIds.length}`;
   document.querySelector("#session-progress-bar").style.width = `${(currentIndex + 1) / currentSession.itemIds.length * 100}%`;
   if (!correct) {
@@ -539,7 +538,6 @@ function finishSession() {
     state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(highestAvailableLevel(), currentLevel + 1));
   }
   currentSession.finished = true;
-  state.activeLevel = null;
   persistSession(currentLevel, currentSession);
   state.activeLevel = null;
   saveState(state);
