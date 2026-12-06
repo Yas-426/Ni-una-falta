@@ -1,6 +1,7 @@
 import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
 import { pickExercises } from "./session.js";
+import { diffWords, normalizeDictation, stripWord, unifyApostrophes } from "./dictation.js";
 
 const LEVEL_COUNT = 10;
 const PASS_MARK = 0.8;
@@ -34,25 +35,10 @@ function escapeHTML(value) {
   })[character]);
 }
 
-function unifyApostrophes(value) {
-  return String(value).normalize("NFC").replace(/[’‘ʼ´`]/gu, "'");
-}
-
 function normalize(value) {
   return unifyApostrophes(value).toLocaleLowerCase("ca")
     .replace(/[¿?¡!,.;:…“”()]/gu, " ")
     .replace(/\s+/gu, " ").trim();
-}
-
-function normalizeDictation(value) {
-  return unifyApostrophes(value)
-    .replace(/[¿?¡!,.;:…“”()]/gu, " ")
-    .replace(/\s+/gu, " ").trim();
-}
-
-function stripWord(value) {
-  return unifyApostrophes(value)
-    .replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+$/gu, "");
 }
 
 function reportError(message, error) {
@@ -375,42 +361,8 @@ function showDictationFeedback(expected, actual, correct, rule) {
   if (correct) {
     feedback.textContent = "Molt bé! Has escrit el dictat correctament.";
   } else {
-    const expectedWords = expected.split(/\s+/u);
-    const actualWords = actual.split(/\s+/u);
-    const rows = expectedWords.length + 1;
-    const columns = actualWords.length + 1;
-    const distances = Array.from({ length: rows }, () => Array(columns).fill(0));
-    for (let row = 0; row < rows; row += 1) distances[row][0] = row;
-    for (let column = 0; column < columns; column += 1) distances[0][column] = column;
-    for (let row = 1; row < rows; row += 1) {
-      for (let column = 1; column < columns; column += 1) {
-        const sameWord = stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1]);
-        distances[row][column] = sameWord
-          ? distances[row - 1][column - 1]
-          : 1 + Math.min(distances[row - 1][column - 1], distances[row - 1][column], distances[row][column - 1]);
-      }
-    }
-    const differences = [];
-    let row = expectedWords.length;
-    let column = actualWords.length;
-    while (row || column) {
-      if (row && column && stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1])) {
-        differences.push({ kind: "correct", word: actualWords[column - 1] });
-        row -= 1;
-        column -= 1;
-      } else if (row && column && distances[row][column] === distances[row - 1][column - 1] + 1) {
-        differences.push({ kind: "error", word: actualWords[column - 1], expected: expectedWords[row - 1] });
-        row -= 1;
-        column -= 1;
-      } else if (row && distances[row][column] === distances[row - 1][column] + 1) {
-        differences.push({ kind: "error", word: expectedWords[row - 1], expected: expectedWords[row - 1] });
-        row -= 1;
-      } else {
-        differences.push({ kind: "error", word: actualWords[column - 1] });
-        column -= 1;
-      }
-    }
-    const markup = differences.reverse().map(difference => {
+    const differences = diffWords(expected, actual);
+    const markup = differences.map(difference => {
       const title = difference.expected ? ` title="S'escriu: ${escapeHTML(difference.expected)}"` : "";
       return `<span class="${difference.kind === "correct" ? "diff-correct" : "diff-error"}"${title}>${escapeHTML(difference.word)}</span>`;
     }).join(" ");

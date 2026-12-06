@@ -1,0 +1,55 @@
+export function unifyApostrophes(value) {
+  return String(value).normalize("NFC").replace(/[’‘ʼ´`]/gu, "'");
+}
+
+export function normalizeDictation(value) {
+  return unifyApostrophes(value)
+    .replace(/[¿?¡!,.;:…“”()]/gu, " ")
+    .replace(/\s+/gu, " ").trim();
+}
+
+export function stripWord(value) {
+  return unifyApostrophes(value)
+    .replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+$/gu, "");
+}
+
+// Alinea les paraules del text esperat amb les escrites per l'alumne
+// (distància d'edició sobre paraules) i diu quines són bones i quines no.
+export function diffWords(expected, actual) {
+  const expectedWords = expected.split(/\s+/u).filter(Boolean);
+  const actualWords = actual.split(/\s+/u).filter(Boolean);
+  const rows = expectedWords.length + 1;
+  const columns = actualWords.length + 1;
+  const distances = Array.from({ length: rows }, () => Array(columns).fill(0));
+  for (let row = 0; row < rows; row += 1) distances[row][0] = row;
+  for (let column = 0; column < columns; column += 1) distances[0][column] = column;
+  for (let row = 1; row < rows; row += 1) {
+    for (let column = 1; column < columns; column += 1) {
+      const sameWord = stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1]);
+      distances[row][column] = sameWord
+        ? distances[row - 1][column - 1]
+        : 1 + Math.min(distances[row - 1][column - 1], distances[row - 1][column], distances[row][column - 1]);
+    }
+  }
+  const differences = [];
+  let row = expectedWords.length;
+  let column = actualWords.length;
+  while (row || column) {
+    if (row && column && stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1])) {
+      differences.push({ kind: "correct", word: actualWords[column - 1] });
+      row -= 1;
+      column -= 1;
+    } else if (row && column && distances[row][column] === distances[row - 1][column - 1] + 1) {
+      differences.push({ kind: "error", word: actualWords[column - 1], expected: expectedWords[row - 1] });
+      row -= 1;
+      column -= 1;
+    } else if (row && distances[row][column] === distances[row - 1][column] + 1) {
+      differences.push({ kind: "error", word: expectedWords[row - 1], expected: expectedWords[row - 1] });
+      row -= 1;
+    } else {
+      differences.push({ kind: "error", word: actualWords[column - 1] });
+      column -= 1;
+    }
+  }
+  return differences.reverse();
+}
