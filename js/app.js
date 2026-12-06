@@ -29,6 +29,13 @@ let contentByLevel = new Map();
 let draftAnswer = null;
 let renderedDictationId = "";
 let toastHandle = null;
+let pdfText = "";
+let pdfTimerSeconds = 300;
+let pdfTimerRemaining = 300;
+let pdfTimerHandle = null;
+let pdfTimerRunning = false;
+let pdfRecognition = null;
+let pdfListening = false;
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -668,6 +675,240 @@ function highestAvailableLevel() {
   return Math.max(1, ...contentByLevel.keys());
 }
 
+function normalizePdfText(value) {
+  return String(value).normalize("NFC").toLocaleLowerCase("ca")
+    .replace(/[^\p{L}\p{N}'’]+/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
+function pdfWords(value) {
+  return normalizePdfText(value).split(" ").filter(Boolean);
+}
+
+function formatPdfTimer(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+}
+
+function updatePdfTimer() {
+  document.querySelector("#pdf-timer-time").textContent = formatPdfTimer(pdfTimerRemaining);
+  document.querySelector("#pdf-timer-start").textContent = pdfTimerRunning
+    ? "Pausa"
+    : pdfTimerRemaining < pdfTimerSeconds ? "Continua" : "Inicia";
+}
+
+function resetPdfTimer() {
+  clearInterval(pdfTimerHandle);
+  pdfTimerHandle = null;
+  pdfTimerRunning = false;
+  const minutes = Math.max(1, Math.min(120, Number(document.querySelector("#pdf-timer-minutes").value) || 5));
+  pdfTimerSeconds = minutes * 60;
+  pdfTimerRemaining = pdfTimerSeconds;
+  updatePdfTimer();
+}
+
+async function loadPdf(file) {
+  const status = document.querySelector("#pdf-status");
+  if (!file) return;
+  if (file.type !== "application/pdf" && !file.name.toLocaleLowerCase().endsWith(".pdf")) {
+    status.textContent = "El fitxer seleccionat no és un PDF.";
+    return;
+  }
+  status.textContent = "Llegint el PDF...";
+  try {
+    const pdfjsLib = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/5.4.394/pdf.min.mjs");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/5.4.394/pdf.worker.min.mjs";
+    const buffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      let pageText = "";
+      for (const item of content.items) {
+        if (typeof item.str === "string") pageText += `${item.str} `;
+      }
+      pages.push(pageText.replace(/\s+/gu, " ").trim());
+    }
+    pdfText = pages.filter(Boolean).join("\n\n");
+    if (!pdfText) {
+      throw new Error("El PDF no conté text seleccionable.");
+    }
+    document.querySelector("#pdf-text").textContent = pdfText;
+    document.querySelector("#pdf-answer").value = "";
+    document.querySelector("#pdf-feedback").replaceChildren();
+    document.querySelector("#pdf-workspace").hidden = false;
+    status.textContent = `PDF carregat: ${pdf.numPages} ${pdf.numPages === 1 ? "pàgina" : "pàgines"} i ${pdfWords(pdfText).length} paraules aproximades.`;
+  } catch (error) {
+    console.error("No s'ha pogut llegir el PDF.", error);
+    status.textContent = `No s'ha pogut llegir el PDF. ${error.message ?? "Comprova que tingui text seleccionable."}`;
+  }
+}
+
+function comparePdfText() {
+  const answer = document.querySelector("#pdf-answer").value;
+  if (!pdfText || !answer.trim()) {
+    showToast("Carrega un PDF i escriu o dicta una resposta abans de comparar.");
+    return;
+  }
+
+  const expected = pdfWords(pdfText);
+  const actual = pdfWords(answer);
+  const rows = expected.length + 1;
+  const columns = actual.length + 1;
+  const lcs = Array.from({ length: rows }, () => Array(columns).fill(0));
+  for (let row = expected.length - 1; row >= 0; row -= 1) {
+    for (let column = actual.length - 1; column >= 0; column -= 1) {
+      lcs[row][column] = expected[row] === actual[column]
+        ? 1 + lcs[row + 1][column + 1]
+        : Math.max(lcs[row + 1][column], lcs[row][column + 1]);
+    }
+  }
+
+  let row = 0;
+  let column = 0;
+  let matches = 0;
+  const differences = [];
+  while (row < expected.length || column < actual.length) {
+    if (row < expected.length && column < actual.length && expected[row] === actual[column]) {
+      differences.push({ kind: "match", word: actual[column] });
+      matches += 1;
+      row += 1;
+      column += 1;
+    } else if (row < expected.length && (column === actual.length || lcs[row + 1][column] >= lcs[row][column + 1])) {
+      differences.push({ kind: "missing", word: expected[row] });
+      row += 1;
+    } else if (column < actual.length) {
+      differences.push({ kind: "extra", word: actual[column] });
+      column += 1;
+    }
+  }
+
+  const percentage = expected.length ? Math.round(matches / expected.length * 100) : 0;
+  const markup = differences.map(difference => {
+    if (difference.kind === "match") return `<span class="pdf-match">${escapeHTML(difference.word)}</span>`;
+    if (difference.kind === "missing") return `<span class="pdf-missing" title="Paraula que falta">${escapeHTML(difference.word)}</span>`;
+    return `<span class="pdf-extra" title="Paraula que s'ha afegit">${escapeHTML(difference.word)}</span>`;
+  }).join(" ");
+
+  const feedback = document.querySelector("#pdf-feedback");
+  feedback.innerHTML = `
+    <p class="pdf-result-summary"><strong>${percentage} % de coincidència.</strong> ${matches} paraules coincideixen del text original de ${expected.length}. Les paraules vermelles falten i les grogues són afegides o substituïdes.</p>
+    <p class="pdf-diff">${markup}</p>`;
+}
+
+function setupPdfControls() {
+  const fileInput = document.querySelector("#pdf-file");
+  const minutesInput = document.querySelector("#pdf-timer-minutes");
+  const timerStart = document.querySelector("#pdf-timer-start");
+  const timerReset = document.querySelector("#pdf-timer-reset");
+
+  resetPdfTimer();
+  fileInput.addEventListener("change", event => loadPdf(event.target.files?.[0]));
+  minutesInput.addEventListener("change", () => {
+    if (!pdfTimerRunning) resetPdfTimer();
+  });
+  timerReset.addEventListener("click", resetPdfTimer);
+  timerStart.addEventListener("click", () => {
+    if (pdfTimerRunning) {
+      clearInterval(pdfTimerHandle);
+      pdfTimerHandle = null;
+      pdfTimerRunning = false;
+      updatePdfTimer();
+      return;
+    }
+    if (pdfTimerRemaining <= 0) pdfTimerRemaining = pdfTimerSeconds;
+    pdfTimerRunning = true;
+    updatePdfTimer();
+    pdfTimerHandle = setInterval(() => {
+      pdfTimerRemaining -= 1;
+      updatePdfTimer();
+      if (pdfTimerRemaining <= 0) {
+        clearInterval(pdfTimerHandle);
+        pdfTimerHandle = null;
+        pdfTimerRunning = false;
+        updatePdfTimer();
+        document.querySelector("#pdf-status").textContent = "Temps finalitzat.";
+        voice.stop();
+        showToast("El temporitzador ha finalitzat.");
+      }
+    }, 1000);
+  });
+
+  document.querySelector("#pdf-read").addEventListener("click", async () => {
+    if (!pdfText) {
+      showToast("Primer has de carregar un PDF.");
+      return;
+    }
+    voice.setRate(0.8);
+    const availableVoices = await voice.waitForVoices();
+    if (!availableVoices.length) {
+      document.querySelector("#pdf-status").textContent = "No s'ha trobat una veu catalana. Instal·la'n una al sistema i reinicia el navegador.";
+      showToast("No s'ha trobat cap veu catalana disponible.");
+      return;
+    }
+    document.querySelector("#pdf-status").textContent = `Llegint amb ${voice.getVoiceName()}.`;
+    voice.speak(pdfText);
+  });
+
+  document.querySelector("#pdf-compare").addEventListener("click", comparePdfText);
+
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micButton = document.querySelector("#pdf-mic");
+  if (!Recognition) {
+    micButton.disabled = true;
+    micButton.title = "La transcripció per veu necessita Chrome o Edge.";
+  } else {
+    pdfRecognition = new Recognition();
+    pdfRecognition.lang = "ca-ES";
+    pdfRecognition.continuous = true;
+    pdfRecognition.interimResults = true;
+    pdfRecognition.onresult = event => {
+      let interim = "";
+      let finalText = "";
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const transcript = event.results[index][0].transcript;
+        if (event.results[index].isFinal) finalText += `${transcript} `;
+        else interim += transcript;
+      }
+      const answer = document.querySelector("#pdf-answer");
+      if (finalText) answer.value = `${answer.value} ${finalText}`.trim();
+      answer.setAttribute("aria-description", interim ? `Reconeixement en curs: ${interim}` : "");
+    };
+    pdfRecognition.onerror = event => {
+      pdfListening = false;
+      micButton.classList.remove("pdf-listening");
+      micButton.textContent = "Escolta amb el micròfon";
+      document.querySelector("#pdf-status").textContent = `No s'ha pogut utilitzar el micròfon: ${event.error}.`;
+    };
+    pdfRecognition.onend = () => {
+      if (pdfListening) {
+        try { pdfRecognition.start(); } catch (_) { /* El navegador ja està tornant a iniciar el reconeixement. */ }
+      }
+    };
+    micButton.addEventListener("click", () => {
+      if (!pdfText) {
+        showToast("Primer has de carregar un PDF.");
+        return;
+      }
+      if (pdfListening) {
+        pdfListening = false;
+        pdfRecognition.stop();
+        micButton.classList.remove("pdf-listening");
+        micButton.textContent = "Escolta amb el micròfon";
+        return;
+      }
+      pdfListening = true;
+      micButton.classList.add("pdf-listening");
+      micButton.textContent = "Atura el micròfon";
+      document.querySelector("#pdf-status").textContent = "Escoltant. Parla o llegix el text en veu alta.";
+      try { pdfRecognition.start(); } catch (error) { console.error("No s'ha pogut iniciar el reconeixement de veu.", error); }
+    });
+  }
+}
+
 async function initialize() {
   renderNotebook();
   try {
@@ -707,4 +948,5 @@ document.querySelectorAll('.topbar nav a').forEach(link => link.addEventListener
   if (link.hash === "#quadern") renderNotebook();
 }));
 
+setupPdfControls();
 initialize();

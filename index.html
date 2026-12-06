@@ -22,11 +22,12 @@
     </a>
     <nav aria-label="Navegació principal">
       <a href="#nivells">Nivells</a>
+      <a href="#pdf-practica">Pràctica amb PDF</a>
       <a href="#quadern">Quadern d'errors</a>
       <a href="#com-funciona">Com funciona</a>
       <a class="nav-github" href="https://github.com/Yas-426/dictats-v2" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">★</span> GitHub</a>
     </nav>
-  </header>
+  </header> 
 
   <main id="main-content">
     <section class="hero" id="inici" aria-labelledby="hero-title">
@@ -57,6 +58,46 @@
         <p>80 % per desbloquejar el següent.</p>
       </div>
       <div class="level-grid" id="level-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="section pdf-section" id="pdf-practica">
+      <div class="section-heading">
+        <div><p class="eyebrow">DICTAT PERSONALITZAT</p><h2>Practica amb un PDF</h2></div>
+        <p>Puja un text, escolta'l amb la veu del navegador i compara la teva lectura o escriptura amb l'original.</p>
+      </div>
+      <div class="pdf-card">
+        <div class="pdf-toolbar">
+          <label class="pdf-upload">
+            <span>Pujar PDF</span>
+            <input id="pdf-file" type="file" accept="application/pdf,.pdf">
+          </label>
+          <div class="pdf-timer" aria-label="Temporitzador">
+            <span class="timer-time" id="pdf-timer-time">05:00</span>
+            <label>Minuts <input id="pdf-timer-minutes" type="number" min="1" max="120" value="5"></label>
+            <button class="button button-secondary" type="button" id="pdf-timer-start">Inicia</button>
+            <button class="button button-quiet" type="button" id="pdf-timer-reset">Reinicia</button>
+          </div>
+        </div>
+        <p class="pdf-status" id="pdf-status" aria-live="polite">Selecciona un fitxer PDF per començar.</p>
+        <div class="pdf-workspace" id="pdf-workspace" hidden>
+          <div class="pdf-column">
+            <div class="pdf-column-heading">
+              <h3>Text del PDF</h3>
+              <button class="button button-secondary" type="button" id="pdf-read">Llegeix el text</button>
+            </div>
+            <pre class="pdf-text" id="pdf-text" tabindex="0"></pre>
+          </div>
+          <div class="pdf-column">
+            <div class="pdf-column-heading">
+              <h3>La teva resposta</h3>
+              <button class="button button-primary" type="button" id="pdf-mic">Escolta amb el micròfon</button>
+            </div>
+            <textarea class="answer-input pdf-answer" id="pdf-answer" rows="12" placeholder="El text reconegut per la veu apareixerà aquí. També pots escriure'l manualment..."></textarea>
+            <button class="button button-primary" type="button" id="pdf-compare">Compara i corregeix</button>
+          </div>
+        </div>
+        <div class="pdf-feedback" id="pdf-feedback" aria-live="polite"></div>
+      </div>
     </section>
 
     <section class="section notebook-section" id="quadern">
