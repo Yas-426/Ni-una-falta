@@ -1,6 +1,7 @@
 import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
 import { pickExercises } from "./session.js";
+import { dictationScore, diffWords, normalizeDictation, stripWord, unifyApostrophes } from "./dictation.js";
 
 const LEVEL_COUNT = 10;
 const PASS_MARK = 0.8;
@@ -34,25 +35,10 @@ function escapeHTML(value) {
   })[character]);
 }
 
-function unifyApostrophes(value) {
-  return String(value).normalize("NFC").replace(/[’‘ʼ´`]/gu, "'");
-}
-
 function normalize(value) {
   return unifyApostrophes(value).toLocaleLowerCase("ca")
     .replace(/[¿?¡!,.;:…“”()]/gu, " ")
     .replace(/\s+/gu, " ").trim();
-}
-
-function normalizeDictation(value) {
-  return unifyApostrophes(value)
-    .replace(/[¿?¡!,.;:…“”()]/gu, " ")
-    .replace(/\s+/gu, " ").trim();
-}
-
-function stripWord(value) {
-  return unifyApostrophes(value)
-    .replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+$/gu, "");
 }
 
 function reportError(message, error) {
@@ -363,58 +349,25 @@ function renderDictation(item, session, position) {
     const expected = normalizeDictation(item.text);
     const actual = normalizeDictation(answer);
     const correct = expected === actual;
+    const score = correct ? 1 : dictationScore(expected, actual);
     const rule = "Repassa les regles del nivell: " + contentByLevel.get(Number(document.querySelector("#dialog-eyebrow").dataset.level)).focus + ".";
-    showDictationFeedback(item.text, answer, correct, rule);
-    finishAnswer(rule, correct);
+    showDictationFeedback(item.text, answer, correct, rule, score);
+    finishAnswer(rule, correct, score);
   }, () => textBox.value.trim().length > 0);
 }
 
-function showDictationFeedback(expected, actual, correct, rule) {
+function showDictationFeedback(expected, actual, correct, rule, score = correct ? 1 : 0) {
   const feedback = document.createElement("div");
   feedback.className = `feedback ${correct ? "correct" : "incorrect"}`;
   if (correct) {
     feedback.textContent = "Molt bé! Has escrit el dictat correctament.";
   } else {
-    const expectedWords = expected.split(/\s+/u);
-    const actualWords = actual.split(/\s+/u);
-    const rows = expectedWords.length + 1;
-    const columns = actualWords.length + 1;
-    const distances = Array.from({ length: rows }, () => Array(columns).fill(0));
-    for (let row = 0; row < rows; row += 1) distances[row][0] = row;
-    for (let column = 0; column < columns; column += 1) distances[0][column] = column;
-    for (let row = 1; row < rows; row += 1) {
-      for (let column = 1; column < columns; column += 1) {
-        const sameWord = stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1]);
-        distances[row][column] = sameWord
-          ? distances[row - 1][column - 1]
-          : 1 + Math.min(distances[row - 1][column - 1], distances[row - 1][column], distances[row][column - 1]);
-      }
-    }
-    const differences = [];
-    let row = expectedWords.length;
-    let column = actualWords.length;
-    while (row || column) {
-      if (row && column && stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1])) {
-        differences.push({ kind: "correct", word: actualWords[column - 1] });
-        row -= 1;
-        column -= 1;
-      } else if (row && column && distances[row][column] === distances[row - 1][column - 1] + 1) {
-        differences.push({ kind: "error", word: actualWords[column - 1], expected: expectedWords[row - 1] });
-        row -= 1;
-        column -= 1;
-      } else if (row && distances[row][column] === distances[row - 1][column] + 1) {
-        differences.push({ kind: "error", word: expectedWords[row - 1], expected: expectedWords[row - 1] });
-        row -= 1;
-      } else {
-        differences.push({ kind: "error", word: actualWords[column - 1] });
-        column -= 1;
-      }
-    }
-    const markup = differences.reverse().map(difference => {
+    const differences = diffWords(expected, actual);
+    const markup = differences.map(difference => {
       const title = difference.expected ? ` title="S'escriu: ${escapeHTML(difference.expected)}"` : "";
       return `<span class="${difference.kind === "correct" ? "diff-correct" : "diff-error"}"${title}>${escapeHTML(difference.word)}</span>`;
     }).join(" ");
-    feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong><p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
+    feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong> Has escrit bé el ${Math.round(score * 100)} % del dictat.<p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
   }
   feedbackRegion.replaceChildren(feedback);
 }
@@ -546,9 +499,9 @@ function showExerciseFeedback(item, correct) {
   feedbackRegion.replaceChildren(result);
 }
 
-function finishAnswer(rule, correct) {
+function finishAnswer(rule, correct, score = correct ? 1 : 0) {
   playFeedbackSound(correct);
-  currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct };
+  currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct, score };
   registerResult(rule, correct);
   persistSession(currentLevel, currentSession);
   saveState(state);
@@ -575,8 +528,9 @@ function advanceSession() {
 
 function finishSession() {
   const answers = Object.values(currentSession.answers);
+  const points = answers.reduce((total, result) => total + (result.score ?? (result.correct ? 1 : 0)), 0);
   const correctCount = answers.filter(result => result.correct).length;
-  const percentage = Math.round(correctCount / answers.length * 100);
+  const percentage = Math.round(points / answers.length * 100);
   state.levelResults[currentLevel] = percentage;
   const passed = percentage >= PASS_MARK * 100;
   const hasNextLevel = contentByLevel.has(currentLevel + 1);
