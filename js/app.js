@@ -1,6 +1,7 @@
 import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
 import { pickExercises } from "./session.js";
+import { continueTarget, notebookEntries, progressFacts, sessionProgress } from "./home.js";
 import { dictationScore, diffWords, normalizeDictation, stripWord, unifyApostrophes } from "./dictation.js";
 
 const LEVEL_COUNT = 10;
@@ -65,14 +66,29 @@ function playFeedbackSound(correct) {
 
 function renderNotebook() {
   const notebook = document.querySelector("#notebook-content");
-  const entries = Object.entries(state.mistakes).sort((a, b) => b[1].count - a[1].count);
-  if (!entries.length) {
+  const { items, more } = notebookEntries(state.mistakes, Date.now());
+  if (!items.length) {
     notebook.innerHTML = `<p class="notebook-empty">Encara no hi ha errors desats. Quan en cometis un, hi trobaràs la regla i podràs reforçar-la en sessions futures.</p>`;
     return;
   }
-  notebook.innerHTML = `<div class="error-list">${entries.map(([rule, item]) => `
-    <div class="error-rule"><span>${escapeHTML(rule)}</span><span>${item.count} ${item.count === 1 ? "error" : "errors"}</span></div>
-  `).join("")}</div>`;
+  notebook.innerHTML = `<div class="error-list">${items.map(item => `
+    <div class="error-rule"><span class="error-rule-text">${escapeHTML(item.rule)}</span><span class="error-rule-meta">${item.count} ${item.count === 1 ? "error" : "errors"} · repàs ${escapeHTML(item.when)}</span></div>
+  `).join("")}</div>${more ? `<p class="notebook-more">i ${more} ${more === 1 ? "regla" : "regles"} més</p>` : ""}`;
+}
+
+function availableLevels() {
+  return [...contentByLevel.keys()];
+}
+
+function renderHero() {
+  const target = continueTarget(state, availableLevels());
+  const facts = progressFacts(state, Date.now());
+  const button = document.querySelector("#hero-continue");
+  button.textContent = `${target.label} →`;
+  button.dataset.level = String(target.level);
+  document.querySelector("#fact-passed").textContent = facts.passed;
+  document.querySelector("#fact-score").textContent = facts.lastScore;
+  document.querySelector("#fact-review").textContent = String(facts.toReview);
 }
 
 function levelStatus(number) {
@@ -83,15 +99,21 @@ function levelStatus(number) {
 
 function renderLevels() {
   const grid = document.querySelector("#level-grid");
+  const target = continueTarget(state, availableLevels());
   grid.innerHTML = levels.map(level => {
     const status = levelStatus(level.level);
     const result = state.levelResults[level.level];
-    const labelsByStatus = { completed: "Superat", "in-progress": level.level === state.unlockedLevel ? "En curs" : "Disponible", locked: "Bloquejat" };
-    const detail = status === "locked" ? "Supera el nivell anterior" : `${level.focus}`;
-    return `<button class="level-card ${status}" data-level="${level.level}" ${status === "locked" ? "disabled" : ""} aria-label="Nivell ${level.level}: ${escapeHTML(level.title)}. ${labelsByStatus[status]}">
-      <span class="level-row"><span class="level-number">${level.level.toString().padStart(2, "0")}</span><span class="level-status">${labelsByStatus[status]}${result ? ` · ${result}%` : ""}</span></span>
+    const current = status === "in-progress" && level.level === target.level;
+    const label = status === "completed" ? `✓ Superat${result ? ` · ${result} %` : ""}`
+      : status === "locked" ? "Bloquejat" : current ? "En curs" : "Disponible";
+    const detail = status === "locked" ? "Supera el nivell anterior" : level.focus;
+    const progress = status === "locked" ? null : sessionProgress(state.sessions?.[level.level]);
+    const bar = progress === null ? "" : `<span class="level-bar" aria-hidden="true"><i style="width:${Math.round(progress * 100)}%"></i></span>`;
+    return `<button class="level-card ${status}${current ? " current" : ""}" data-level="${level.level}" ${status === "locked" ? "disabled" : ""} aria-label="Nivell ${level.level}: ${escapeHTML(level.title)}. ${label}">
+      <span class="level-row"><span class="level-number">${level.level.toString().padStart(2, "0")}</span><span class="level-status">${label}</span></span>
       <span class="level-name">${escapeHTML(level.title)}</span>
-      <span class="${status === "locked" ? "level-locked" : "level-name"}">${escapeHTML(detail)}</span>
+      <span class="${status === "locked" ? "level-locked" : "level-focus"}">${escapeHTML(detail)}</span>
+      ${bar}
     </button>`;
   }).join("");
   grid.querySelectorAll("[data-level]").forEach(button => button.addEventListener("click", () => beginLevel(Number(button.dataset.level))));
@@ -543,6 +565,7 @@ function finishSession() {
   saveState(state);
   renderLevels();
   renderNotebook();
+  renderHero();
   const content = document.createElement("div");
   content.className = "celebration";
   content.innerHTML = `<div class="celebration-icon" aria-hidden="true">${passed ? "🎉" : "✏️"}</div>
@@ -658,6 +681,7 @@ async function initialize() {
     state.unlockedLevel = Math.max(1, Math.min(top, state.unlockedLevel));
     state.completedLevels.forEach(level => { state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(top, level + 1)); });
     renderLevels();
+    renderHero();
   } catch (error) {
     reportError("No s'ha pogut iniciar l'aplicació. Serveix la carpeta per HTTP (Live Server o python3 -m http.server) i comprova que els fitxers de dades siguin vàlids.", error);
     document.querySelector("#level-grid").innerHTML = `<p role="alert">No s'han pogut carregar els nivells. Serveix la carpeta per HTTP i actualitza la pàgina.</p>`;
@@ -667,8 +691,17 @@ async function initialize() {
 dialog.addEventListener("close", () => {
   voice.stop();
   bundledAudio.stop();
+  if (contentByLevel.size) {
+    renderLevels();
+    renderNotebook();
+    renderHero();
+  }
 });
 document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
+document.querySelector("#hero-continue").addEventListener("click", event => {
+  const level = Number(event.currentTarget.dataset.level);
+  if (level) beginLevel(level);
+});
 document.querySelectorAll('.topbar nav a').forEach(link => link.addEventListener("click", () => {
   if (link.hash === "#quadern") renderNotebook();
 }));
