@@ -11,27 +11,51 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#nivells" aria-label="Ni una falta, mapa de nivells">
+    <a class="brand" href="#inici" aria-label="Ni una falta, mapa de nivells">
       <svg aria-hidden="true" width="34" height="34" viewBox="0 0 48 48" fill="none">
-        <path d="m31.8 7.2 9 9L17 40l-11 3 3-11L31.8 7.2Z" fill="#F2B84B" stroke="#253B35" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="m27.2 11.8 9 9M9 32l7 7" stroke="#253B35" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="m6 43 2.4-8.6 6.2 6.2L6 43Z" fill="#253B35"/>
-        <path d="m31.8 7.2 3.1-3.1a4 4 0 0 1 5.7 0l3.3 3.3a4 4 0 0 1 0 5.7l-3.1 3.1-9-9Z" fill="#E9876C" stroke="#253B35" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="m31.8 7.2 9 9L17 40l-11 3 3-11L31.8 7.2Z" fill="#FFC43D" stroke="#2A1C1C" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="m27.2 11.8 9 9M9 32l7 7" stroke="#2A1C1C" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="m6 43 2.4-8.6 6.2 6.2L6 43Z" fill="#2A1C1C"/>
+        <path d="m31.8 7.2 3.1-3.1a4 4 0 0 1 5.7 0l3.3 3.3a4 4 0 0 1 0 5.7l-3.1 3.1-9-9Z" fill="#E5383B" stroke="#2A1C1C" stroke-width="2.5" stroke-linejoin="round"/>
       </svg>
-      <span>Ni una falta</span>
+      <span class="brand-name">Ni una falta</span>
     </a>
     <nav aria-label="Navegació principal">
       <a href="#nivells">Nivells</a>
       <a href="#pdf-practica">Pràctica amb PDF</a>
       <a href="#quadern">Quadern d'errors</a>
+      <a href="#com-funciona">Com funciona</a>
+      <a class="nav-github" href="https://github.com/Yas-426/dictats-v2" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">★</span> GitHub</a>
     </nav>
   </header> 
 
   <main id="main-content">
+    <section class="hero" id="inici" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">ORTOGRAFIA CATALANA · PROJECTE OBERT</p>
+        <h1 id="hero-title">L'ortografia, <em>sense</em> faltes.</h1>
+        <p class="hero-lead">Dictats amb veu i exercicis graduats per preparar la selectivitat o polir l'escriptura a la universitat. Sense comptes ni anuncis.</p>
+        <div class="hero-actions">
+          <button class="button button-primary" type="button" id="hero-continue">Comença el nivell 1</button>
+          <a class="button button-quiet" href="#nivells">Veure els nivells</a>
+        </div>
+        <dl class="facts">
+          <div><dt>Nivells superats</dt><dd id="fact-passed">0 / 10</dd></div>
+          <div><dt>Última nota</dt><dd id="fact-score">—</dd></div>
+          <div><dt>Regles a repassar</dt><dd id="fact-review">0</dd></div>
+        </dl>
+      </div>
+      <div class="sample-page" aria-hidden="true">
+        <p class="sample-label">Correcció</p>
+        <p class="sample-text">Vam passejar pel <s>carer</s> <ins>carrer</ins> fins a la <s>plaja</s> <ins>platja</ins>.</p>
+        <p class="sample-note">rr entre vocals · tj a platja</p>
+      </div>
+    </section>
+
     <section class="section" id="nivells">
       <div class="section-heading">
-        <div><p class="eyebrow">EL TEU RECORREGUT</p><h2>Mapa de nivells</h2></div>
-        <p>Supera cada nivell amb un 80 % d'encerts per desbloquejar el següent.</p>
+        <div><p class="eyebrow">MAPA DE NIVELLS</p><h2>El teu recorregut</h2></div>
+        <p>80 % per desbloquejar el següent.</p>
       </div>
       <div class="level-grid" id="level-grid" aria-live="polite"></div>
     </section>
@@ -82,6 +106,18 @@
         <p>Les regles que necessites practicar tornen a aparèixer en les sessions següents.</p>
       </div>
       <div class="notebook-card" id="notebook-content"></div>
+    </section>
+
+    <section class="section" id="com-funciona" aria-labelledby="how-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">COM FUNCIONA</p><h2 id="how-title">Tres passos, cada dia</h2></div>
+        <p>Deu minuts n'hi ha prou.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Escolta i escriu</h3><p>Un dictat amb veu o exercicis curts de buits, tria, detecció i accents.</p></li>
+        <li><h3>Corregeix amb la regla</h3><p>Cada resposta explica per què s'escriu així, paraula per paraula.</p></li>
+        <li><h3>Repassa el que falles</h3><p>El quadern torna a treure les regles fallades quan toca repassar-les.</p></li>
+      </ol>
     </section>
   </main>
 
