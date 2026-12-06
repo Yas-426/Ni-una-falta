@@ -55,6 +55,7 @@ index.html              pàgina principal
 css/style.css           estils
 js/app.js               nivells, exercicis i correcció
 js/voice.js             reproducció de la veu
+js/fragments.js         divisió dels dictats en fragments (compartida amb el generador)
 js/storage.js           progrés desat a localStorage
 data/                   continguts dels nivells (JSON)
 assets/audio/           àudios dels dictats
@@ -88,7 +89,7 @@ Per regenerar-los:
 PIPER_VOICE=/ruta/ca_ES-upc_ona-medium.onnx node tools/genera-audios.js
 ```
 
-Si `piper` no és al `PATH`, indica'n la ruta amb `PIPER_BIN`. La generació es fa al teu ordinador.
+Per defecte només es generen els àudios que falten; afegeix `--force` per refer-los tots o `--nivell N` per limitar-ho a un nivell. Si `piper` no és al `PATH`, indica'n la ruta amb `PIPER_BIN`. La generació es fa al teu ordinador.
 
 ## Crèdits i llicències
 

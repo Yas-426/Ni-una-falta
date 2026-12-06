@@ -1,3 +1,5 @@
+import { splitIntoFragments } from "./fragments.js";
+
 const CA_VOICE = /^ca(?:-|$)/i;
 
 function voiceRank(voice) {
@@ -6,10 +8,6 @@ function voiceRank(voice) {
     + (name.includes("natural") ? 3 : 0)
     + (voice.lang.toLowerCase() === "ca-es" ? 2 : 0)
     + (voice.localService ? 0 : 1);
-}
-
-function splitIntoFragments(text) {
-  return text.match(/[^.!?;,:]+[.!?;,:]?/g)?.map(part => part.trim()).filter(Boolean) ?? [text];
 }
 
 export function createSpeechProvider() {
