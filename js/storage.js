@@ -7,9 +7,7 @@ function freshState() {
     levelResults: {},
     mistakes: {},
     sessions: {},
-    activeLevel: null,
-    daily: { date: "", seconds: 0 },
-    streak: { lastDate: "", count: 0 }
+    activeLevel: null
   };
 }
 
@@ -45,19 +43,7 @@ export function loadState() {
       levelResults: isRecord(parsed.levelResults) ? parsed.levelResults : defaults.levelResults,
       mistakes,
       sessions: isRecord(parsed.sessions) ? parsed.sessions : defaults.sessions,
-      activeLevel: Number.isInteger(parsed.activeLevel) ? parsed.activeLevel : defaults.activeLevel,
-      daily: isRecord(parsed.daily)
-        ? {
-          date: typeof parsed.daily.date === "string" ? parsed.daily.date : defaults.daily.date,
-          seconds: Number.isFinite(parsed.daily.seconds) ? Math.max(0, parsed.daily.seconds) : defaults.daily.seconds
-        }
-        : defaults.daily,
-      streak: isRecord(parsed.streak)
-        ? {
-          lastDate: typeof parsed.streak.lastDate === "string" ? parsed.streak.lastDate : defaults.streak.lastDate,
-          count: Number.isFinite(parsed.streak.count) ? Math.max(0, parsed.streak.count) : defaults.streak.count
-        }
-        : defaults.streak
+      activeLevel: Number.isInteger(parsed.activeLevel) ? parsed.activeLevel : defaults.activeLevel
     };
   } catch (error) {
     console.warn("No s'ha pogut llegir el progrés desat; se'n crearà un de nou.", error);
@@ -67,9 +53,4 @@ export function loadState() {
 
 export function saveState(state) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-export function todayKey() {
-  const now = new Date();
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
 }
