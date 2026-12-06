@@ -103,6 +103,6 @@ Per defecte només es generen els àudios que falten; afegeix `--force` per refe
 
 ## Pràctica amb PDFs
 
-La secció **Pràctica amb PDF** permet pujar un PDF amb text seleccionable, llegir-lo amb la veu catalana del navegador i practicar-lo amb un temporitzador. El text i els fitxers no s'envien a cap servidor: el PDF s'extreu al navegador mitjançant PDF.js i la veu sintètica és la del sistema.
+La secció **Pràctica amb PDF** permet pujar un PDF amb text seleccionable, llegir-lo amb la veu catalana del navegador i practicar-lo amb un temporitzador. El text i els fitxers no s'envien a cap servidor: el PDF s'extreu al navegador mitjançant PDF.js (carregat des de cdnjs) i la veu sintètica és la del sistema. Cal tenir accés al CDN per carregar la biblioteca.
 
 El reconeixement oral utilitza la API de reconeixement de veu del navegador i només està disponible als navegadors compatibles, normalment Chrome o Edge. Cal concedir permís al micròfon i mantenir la pàgina oberta amb HTTPS o en localhost. També es pot escriure o corregir manualment el text abans de comparar-lo amb el PDF.
