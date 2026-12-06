@@ -16,11 +16,14 @@ test("no genera fragments buits amb puntuació seguida", () => {
 });
 
 test("tots els dictats publicats tenen tants àudios com fragments", async () => {
-  const { readFile } = await import("node:fs/promises");
-  for (const level of [1, 2]) {
-    const data = JSON.parse(await readFile(new URL(`../data/nivell-${level}.json`, import.meta.url), "utf8"));
+  const { readFile, readdir } = await import("node:fs/promises");
+  const dataDir = new URL("../data/", import.meta.url);
+  const files = (await readdir(dataDir)).filter(name => /^nivell-\d+\.json$/.test(name));
+  assert.ok(files.length >= 3, "s'esperaven almenys tres nivells");
+  for (const file of files) {
+    const data = JSON.parse(await readFile(new URL(file, dataDir), "utf8"));
     for (const text of data.texts) {
-      assert.equal(text.audio.length, splitIntoFragments(text.text).length, `${text.id} del nivell ${level}`);
+      assert.equal(text.audio.length, splitIntoFragments(text.text).length, `${text.id} de ${file}`);
     }
   }
 });

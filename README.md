@@ -46,7 +46,8 @@ Després, tria una opció:
 |:---:|---|:---:|
 | 1 | Els primers passos: b/v, g/j, h, essa sorda i sonora, accents i apostrofació | Disponible |
 | 2 | Sons que es confonen: x/ix/tx, ny, l·l, dièresi, *per què*/*perquè*, *hi*/*ho* | Disponible |
-| 3–10 | Apareixen al mapa, però encara no tenen activitats (`available` no marcat) | En preparació |
+| 3 | Finals que enganyen: *-ig* final, *tj/tg/tll*, *qu* i *gu* davant e/i, *r/rr* i consonants finals | Disponible |
+| 4–10 | Apareixen al mapa, però encara no tenen activitats (`available` no marcat) | En preparació |
 
 ## Estructura del projecte
 
