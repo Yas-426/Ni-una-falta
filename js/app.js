@@ -1,7 +1,7 @@
 import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
 import { pickExercises } from "./session.js";
-import { diffWords, normalizeDictation, stripWord, unifyApostrophes } from "./dictation.js";
+import { dictationScore, diffWords, normalizeDictation, stripWord, unifyApostrophes } from "./dictation.js";
 
 const LEVEL_COUNT = 10;
 const PASS_MARK = 0.8;
@@ -349,13 +349,14 @@ function renderDictation(item, session, position) {
     const expected = normalizeDictation(item.text);
     const actual = normalizeDictation(answer);
     const correct = expected === actual;
+    const score = correct ? 1 : dictationScore(expected, actual);
     const rule = "Repassa les regles del nivell: " + contentByLevel.get(Number(document.querySelector("#dialog-eyebrow").dataset.level)).focus + ".";
-    showDictationFeedback(item.text, answer, correct, rule);
-    finishAnswer(rule, correct);
+    showDictationFeedback(item.text, answer, correct, rule, score);
+    finishAnswer(rule, correct, score);
   }, () => textBox.value.trim().length > 0);
 }
 
-function showDictationFeedback(expected, actual, correct, rule) {
+function showDictationFeedback(expected, actual, correct, rule, score = correct ? 1 : 0) {
   const feedback = document.createElement("div");
   feedback.className = `feedback ${correct ? "correct" : "incorrect"}`;
   if (correct) {
@@ -366,7 +367,7 @@ function showDictationFeedback(expected, actual, correct, rule) {
       const title = difference.expected ? ` title="S'escriu: ${escapeHTML(difference.expected)}"` : "";
       return `<span class="${difference.kind === "correct" ? "diff-correct" : "diff-error"}"${title}>${escapeHTML(difference.word)}</span>`;
     }).join(" ");
-    feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong><p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
+    feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong> Has escrit bé el ${Math.round(score * 100)} % del dictat.<p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
   }
   feedbackRegion.replaceChildren(feedback);
 }
@@ -498,9 +499,9 @@ function showExerciseFeedback(item, correct) {
   feedbackRegion.replaceChildren(result);
 }
 
-function finishAnswer(rule, correct) {
+function finishAnswer(rule, correct, score = correct ? 1 : 0) {
   playFeedbackSound(correct);
-  currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct };
+  currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct, score };
   registerResult(rule, correct);
   persistSession(currentLevel, currentSession);
   saveState(state);
@@ -527,8 +528,9 @@ function advanceSession() {
 
 function finishSession() {
   const answers = Object.values(currentSession.answers);
+  const points = answers.reduce((total, result) => total + (result.score ?? (result.correct ? 1 : 0)), 0);
   const correctCount = answers.filter(result => result.correct).length;
-  const percentage = Math.round(correctCount / answers.length * 100);
+  const percentage = Math.round(points / answers.length * 100);
   state.levelResults[currentLevel] = percentage;
   const passed = percentage >= PASS_MARK * 100;
   const hasNextLevel = contentByLevel.has(currentLevel + 1);
