@@ -11,6 +11,12 @@
 
 **Ni una falta** és una aplicació web estàtica, feta amb HTML, CSS i JavaScript, que organitza l'aprenentatge de l'ortografia en nivells progressius.
 
+El disseny segueix l'estètica d'un quadern corregit: paper crema, títols amb serif i el vermell del logotip com a tinta de correcció. Funciona igual a l'ordinador i al mòbil.
+
+<p align="center">
+  <img src="assets/captura-portada.png" alt="Portada de Ni una falta: benvinguda, progrés i mapa de nivells" width="100%">
+</p>
+
 ## Funcionalitats
 
 | Funcionalitat | Descripció |
