@@ -1,0 +1,19 @@
+name: Proves
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  proves:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validar els continguts
+        run: node tools/valida-dades.js
+      - name: Executar les proves
+        run: node --test tests/
