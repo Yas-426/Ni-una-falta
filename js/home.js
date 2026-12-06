@@ -21,7 +21,8 @@ export function continueTarget(state, available) {
   const pending = levels.filter(level => level <= state.unlockedLevel && !state.completedLevels.includes(level));
   if (pending.length) {
     const level = pending[pending.length - 1];
-    const fresh = !state.completedLevels.length && level === levels[0];
+    const tried = Number.isFinite(state.levelResults?.[level]);
+    const fresh = !state.completedLevels.length && !tried && level === levels[0];
     return { level, label: fresh ? `Comença el nivell ${level}` : `Continua el nivell ${level}` };
   }
   const last = levels[levels.length - 1] ?? 1;
@@ -30,8 +31,12 @@ export function continueTarget(state, available) {
 
 export function progressFacts(state, now) {
   const completed = state.completedLevels;
-  const top = completed.length ? Math.max(...completed) : null;
-  const score = top === null ? undefined : state.levelResults?.[top];
+  // Sense marques de temps, "l'última" és la del nivell més alt amb nota,
+  // superat o no: així un intent suspès també queda reflectit.
+  const scored = Object.entries(state.levelResults ?? {})
+    .filter(([, value]) => Number.isFinite(value))
+    .map(([level, value]) => [Number(level), value]);
+  const score = scored.length ? scored.reduce((best, item) => (item[0] > best[0] ? item : best))[1] : undefined;
   const toReview = Object.values(state.mistakes ?? {}).filter(item => item.nextReview <= now).length;
   return {
     passed: `${completed.length} / ${TOTAL_LEVELS}`,
@@ -40,8 +45,15 @@ export function progressFacts(state, now) {
   };
 }
 
+function startOfDay(time) {
+  const date = new Date(time);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+// Dies de calendari (no blocs de 24 h): un repàs programat per a demà a
+// aquesta hora diu "demà", no "avui". Math.round absorbeix el canvi d'hora.
 export function reviewLabel(nextReview, now) {
-  const days = Math.floor((nextReview - now) / DAY);
+  const days = Math.round((startOfDay(nextReview) - startOfDay(now)) / DAY);
   if (days < 1) return "avui";
   if (days < 2) return "demà";
   return `en ${days} dies`;

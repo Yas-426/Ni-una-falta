@@ -104,8 +104,9 @@ function renderLevels() {
     const status = levelStatus(level.level);
     const result = state.levelResults[level.level];
     const current = status === "in-progress" && level.level === target.level;
-    const label = status === "completed" ? `✓ Superat${result ? ` · ${result} %` : ""}`
-      : status === "locked" ? "Bloquejat" : current ? "En curs" : "Disponible";
+    const score = Number.isFinite(result) ? ` · ${result} %` : "";
+    const label = status === "completed" ? `✓ Superat${score}`
+      : status === "locked" ? "Bloquejat" : `${current ? "En curs" : "Disponible"}${score}`;
     const detail = status === "locked" ? "Supera el nivell anterior" : level.focus;
     const progress = status === "locked" ? null : sessionProgress(state.sessions?.[level.level]);
     const bar = progress === null ? "" : `<span class="level-bar" aria-hidden="true"><i style="width:${Math.round(progress * 100)}%"></i></span>`;

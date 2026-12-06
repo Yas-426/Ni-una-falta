@@ -70,3 +70,21 @@ test("sessionProgress: només per a sessions començades i no acabades", () => {
   assert.equal(sessionProgress({ index: 10, itemIds: ids(40), finished: true }), null);
   assert.equal(sessionProgress(undefined), null);
 });
+
+test("reviewLabel: compta dies de calendari, no blocs de 24 hores", () => {
+  const noon = new Date(2026, 11, 6, 12, 0, 0).getTime();
+  assert.equal(reviewLabel(noon + DAY, noon), "demà");
+  assert.equal(reviewLabel(noon + DAY - 1000, noon), "demà");
+  assert.equal(reviewLabel(noon + 3 * DAY, noon), "en 3 dies");
+  assert.equal(reviewLabel(noon + 6 * 60 * 60 * 1000, noon), "avui");
+});
+
+test("continueTarget: un intent suspès ja no compta com a començar de zero", () => {
+  const state = fresh({ levelResults: { 1: 70 } });
+  assert.deepEqual(continueTarget(state, [1, 2, 3]), { level: 1, label: "Continua el nivell 1" });
+});
+
+test("progressFacts: l'última nota inclou un intent suspès", () => {
+  assert.equal(progressFacts(fresh({ levelResults: { 1: 70 } }), now).lastScore, "70 %");
+  assert.equal(progressFacts(fresh({ completedLevels: [1], levelResults: { 1: 90, 2: 60 } }), now).lastScore, "60 %");
+});
