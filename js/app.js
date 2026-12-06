@@ -708,8 +708,8 @@ async function initialize() {
     state.completedLevels.forEach(level => { state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(top, level + 1)); });
     renderLevels();
   } catch (error) {
-    reportError("No s'ha pogut iniciar l'aplicació. Comprova que l'obris amb Live Server i que els fitxers de dades siguin vàlids.", error);
-    document.querySelector("#level-grid").innerHTML = `<p role="alert">No s'han pogut carregar els nivells. Obre la carpeta amb Live Server i actualitza la pàgina.</p>`;
+    reportError("No s'ha pogut iniciar l'aplicació. Serveix la carpeta per HTTP (Live Server o python3 -m http.server) i comprova que els fitxers de dades siguin vàlids.", error);
+    document.querySelector("#level-grid").innerHTML = `<p role="alert">No s'han pogut carregar els nivells. Serveix la carpeta per HTTP i actualitza la pàgina.</p>`;
   }
 }
 
