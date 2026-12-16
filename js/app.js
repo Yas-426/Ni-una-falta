@@ -2,7 +2,7 @@ import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
 import { pickExercises } from "./session.js";
 import { continueTarget, notebookEntries, progressFacts, sessionProgress } from "./home.js";
-import { dictationScore, diffWords, normalizeDictation, stripWord, unifyApostrophes } from "./dictation.js";
+import { dictationScore, diffWords, normalizeDictation, pdfWords, stripWord, unifyApostrophes } from "./dictation.js";
 
 const LEVEL_COUNT = 10;
 const PASS_MARK = 0.8;
@@ -673,17 +673,6 @@ async function loadLevelData(level) {
 
 function highestAvailableLevel() {
   return Math.max(1, ...contentByLevel.keys());
-}
-
-function normalizePdfText(value) {
-  return String(value).normalize("NFC").toLocaleLowerCase("ca")
-    .replace(/[^\p{L}\p{N}'’]+/gu, " ")
-    .replace(/\s+/gu, " ")
-    .trim();
-}
-
-function pdfWords(value) {
-  return normalizePdfText(value).split(" ").filter(Boolean);
 }
 
 function formatPdfTimer(seconds) {
