@@ -8,6 +8,15 @@ export function normalizeDictation(value) {
     .replace(/\s+/gu, " ").trim();
 }
 
+// Paraules d'un text per comparar-lo amb el PDF: sense majúscules ni
+// puntuació, i amb un sol tipus d'apòstrof (els PDF solen portar el
+// tipogràfic, ’, i el teclat escriu el recte, ').
+export function pdfWords(value) {
+  return unifyApostrophes(value).toLocaleLowerCase("ca")
+    .replace(/[^\p{L}\p{N}']+/gu, " ")
+    .split(" ").filter(Boolean);
+}
+
 export function stripWord(value) {
   return unifyApostrophes(value)
     .replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+$/gu, "");
