@@ -248,10 +248,9 @@ function renderPrompt(text, target) {
     button.addEventListener("click", () => {
       const selected = button.classList.toggle("selected");
       button.setAttribute("aria-pressed", String(selected));
-      const current = new Set(draftAnswer ?? []);
-      if (selected) current.add(word);
-      else current.delete(word);
-      draftAnswer = [...current];
+      // La resposta surt dels botons marcats i no d'un conjunt de paraules:
+      // si una paraula surt dues vegades («és», «la»), cada botó compta sol.
+      draftAnswer = [...target.querySelectorAll(".error-word.selected")].map(element => element.textContent);
     });
     fragment.append(button);
   });
