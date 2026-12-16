@@ -84,7 +84,7 @@ Cada dictat té `id`, `text`, `author`, `license` i `audio`. Per incorporar un n
 
 ## Comprovar els continguts
 
-Després d'editar un JSON, executa `node tools/valida-dades.js` (o `npm run validate`) per detectar errors abans d'obrir l'aplicació: exercicis sense buit, respostes fora de les opcions, àudios que falten, identificadors repetits... Amb `node --test tests/` s'executen també les proves.
+Després d'editar un JSON, executa `node tools/valida-dades.js` (o `npm run validate`) per detectar errors abans d'obrir l'aplicació: exercicis sense buit, respostes fora de les opcions, àudios que falten, identificadors repetits... Amb `npm test` (o `node --test`) s'executen també les proves.
 
 ## Veu i àudios
 
