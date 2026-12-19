@@ -48,6 +48,9 @@ function validateLevel(data, level, errors, rootDir) {
     if (item.type === "detect") {
       const marked = [...(item.prompt ?? "").matchAll(/\*\*(.*?)\*\*/gu)].map(match => match[1]);
       if (!marked.length) fail(`${name} (detect) no té cap paraula entre **asteriscos**`);
+      // L'aplicació ja diu què cal fer; un enunciat que parli de «la paraula
+      // mal escrita» enganya quan la frase és correcta o en té més d'una.
+      if (/^\s*Clica\b/iu.test(item.prompt ?? "")) fail(`${name} (detect): el prompt ha de ser només la frase, sense «Clica…»`);
       if (!Array.isArray(item.errors)) fail(`${name} (detect) no té la llista errors`);
       else for (const word of item.errors) {
         if (!marked.includes(word)) fail(`${name} (detect): l'error "${word}" no és una paraula marcada al prompt`);

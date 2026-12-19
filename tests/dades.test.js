@@ -38,6 +38,14 @@ test("detecta un error de detecció que no és una paraula marcada", () => {
   assert.ok(validate(dir).some(error => error.includes("(detect)")));
 });
 
+test("detecta un enunciat de detecció que diu quantes paraules cal clicar", () => {
+  const dir = copyWith(data => {
+    const item = data.exercises.find(entry => entry.type === "detect");
+    item.prompt = `Clica la paraula mal escrita: ${item.prompt}`;
+  });
+  assert.ok(validate(dir).some(error => error.includes("sense «Clica…»")));
+});
+
 test("detecta identificadors d'exercici repetits i àudios que falten", () => {
   const dir = copyWith(data => {
     data.exercises[1].id = data.exercises[0].id;
