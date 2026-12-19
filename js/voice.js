@@ -198,6 +198,8 @@ export function createBundledAudioProvider() {
   function playFragment(index) {
     clearTimeout(delayTimer);
     delayTimer = null;
+    paused = false;
+    waitingNext = false;
     player.pause();
     player.src = fragments[index];
     player.currentTime = 0;
