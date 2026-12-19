@@ -40,6 +40,11 @@ function validateLevel(data, level, errors, rootDir) {
     if (item.type === "gap") {
       if (!item.prompt?.includes("_")) fail(`${name} (gap) no té cap buit "_" al prompt`);
       if (!item.answer) fail(`${name} (gap) no té answer`);
+      // Un guió per lletra: si n'hi ha menys, l'alumne n'escriu menys.
+      const blanks = (item.prompt ?? "").match(/_/gu)?.length ?? 0;
+      if (item.answer && blanks && blanks !== [...item.answer].length) {
+        fail(`${name} (gap) té ${blanks} guions però la resposta té ${[...item.answer].length} lletres`);
+      }
     }
     if (item.type === "choice") {
       if (!Array.isArray(item.options) || item.options.length < 2) fail(`${name} (choice) necessita almenys 2 options`);
@@ -48,6 +53,9 @@ function validateLevel(data, level, errors, rootDir) {
     if (item.type === "detect") {
       const marked = [...(item.prompt ?? "").matchAll(/\*\*(.*?)\*\*/gu)].map(match => match[1]);
       if (!marked.length) fail(`${name} (detect) no té cap paraula entre **asteriscos**`);
+      // L'aplicació ja diu què cal fer; un enunciat que parli de «la paraula
+      // mal escrita» enganya quan la frase és correcta o en té més d'una.
+      if (/^\s*Clica\b/iu.test(item.prompt ?? "")) fail(`${name} (detect): el prompt ha de ser només la frase, sense «Clica…»`);
       if (!Array.isArray(item.errors)) fail(`${name} (detect) no té la llista errors`);
       else for (const word of item.errors) {
         if (!marked.includes(word)) fail(`${name} (detect): l'error "${word}" no és una paraula marcada al prompt`);
