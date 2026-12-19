@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dictationScore, diffWords, normalizeDictation, pdfWords, stripWord, unifyApostrophes } from "../js/dictation.js";
+import { dictationReviewed, dictationScore, diffWords, normalizeDictation, pdfWords, stripWord, unifyApostrophes } from "../js/dictation.js";
 
 const errors = differences => differences.filter(item => item.kind === "error");
 
@@ -51,4 +51,12 @@ test("dictationScore: mai no baixa de 0 encara que hi hagi paraules de més", ()
 test("el text del PDF i la resposta coincideixen encara que l'apòstrof sigui diferent", () => {
   assert.deepEqual(pdfWords("L’home d’aquí, ara."), pdfWords("l'home d'aquí ara"));
   assert.deepEqual(pdfWords("  Hola,\n  món! "), ["hola", "món"]);
+});
+
+test("un dictat del 80 % o més es dona per repassat al quadern", () => {
+  assert.equal(dictationReviewed(1), true);
+  assert.equal(dictationReviewed(0.95), true);
+  assert.equal(dictationReviewed(0.8), true);
+  assert.equal(dictationReviewed(0.79), false);
+  assert.equal(dictationReviewed(0), false);
 });
