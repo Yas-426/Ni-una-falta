@@ -70,3 +70,12 @@ export function dictationScore(expected, actual) {
   const wrong = diffWords(expected, actual).filter(item => item.kind === "error").length;
   return Math.max(0, (total - wrong) / total);
 }
+
+// Puntuació a partir de la qual el dictat es dona per bo al quadern d'errors.
+// La regla del dictat no la practica cap exercici: si només s'esborrés amb un
+// dictat perfecte, quedaria al quadern gairebé per sempre.
+export const DICTATION_REVIEW_MARK = 0.8;
+
+export function dictationReviewed(score) {
+  return score >= DICTATION_REVIEW_MARK;
+}

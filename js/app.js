@@ -2,7 +2,7 @@ import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
 import { pickExercises } from "./session.js";
 import { continueTarget, notebookEntries, progressFacts, sessionProgress } from "./home.js";
-import { dictationScore, diffWords, normalizeDictation, pdfWords, stripWord, unifyApostrophes } from "./dictation.js";
+import { dictationReviewed, dictationScore, diffWords, normalizeDictation, pdfWords, stripWord, unifyApostrophes } from "./dictation.js";
 
 const LEVEL_COUNT = 10;
 const PASS_MARK = 0.8;
@@ -381,7 +381,9 @@ function renderDictation(item) {
     const score = correct ? 1 : dictationScore(expected, actual);
     const rule = "Repassa les regles del nivell: " + contentByLevel.get(Number(document.querySelector("#dialog-eyebrow").dataset.level)).focus + ".";
     showDictationFeedback(item.text, answer, correct, rule, score);
-    finishAnswer(rule, correct, score);
+    // Al quadern no hi va cada paraula fallada: només els dictats per sota
+    // del llindar, i un dictat que el supera esborra la regla com a repassada.
+    finishAnswer(rule, correct, score, dictationReviewed(score));
   }, () => textBox.value.trim().length > 0);
 }
 
@@ -528,10 +530,10 @@ function showExerciseFeedback(item, correct) {
   feedbackRegion.replaceChildren(result);
 }
 
-function finishAnswer(rule, correct, score = correct ? 1 : 0) {
+function finishAnswer(rule, correct, score = correct ? 1 : 0, reviewed = correct) {
   playFeedbackSound(correct);
   currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct, score };
-  registerResult(rule, correct);
+  registerResult(rule, reviewed);
   persistSession(currentLevel, currentSession);
   document.querySelector("#session-progress-label").textContent = `${currentIndex + 1} / ${currentSession.itemIds.length}`;
   document.querySelector("#session-progress-bar").style.width = `${(currentIndex + 1) / currentSession.itemIds.length * 100}%`;
