@@ -302,7 +302,12 @@ function renderDictation(item) {
       warning.textContent = speakWarning();
     }
   });
+  const pauseButton = card.querySelector("[data-voice=pause]");
+  // Cada lectura nova comença sonant: el botó de pausa ha de tornar a dir
+  // «Pausa», o el primer clic no faria res.
+  const resetPauseButton = () => { pauseButton.textContent = "Pausa"; };
   const speak = async () => {
+    resetPauseButton();
     if (usesBundledAudio) {
       if (nativeVoiceAvailable) {
         bundledAudio.stop();
@@ -343,7 +348,8 @@ function renderDictation(item) {
   };
   card.querySelector("[data-voice=play]").addEventListener("click", speak);
   card.querySelector("[data-voice=repeat]").addEventListener("click", () => {
-    if (!speaker.repeatLast()) showToast("Reprodueix el dictat abans de repetir-ne un fragment.");
+    if (speaker.repeatLast()) resetPauseButton();
+    else showToast("Reprodueix el dictat abans de repetir-ne un fragment.");
   });
   card.querySelector("[data-voice=slow]").addEventListener("click", () => {
     card.querySelector("[data-rate]").value = "0.7";
@@ -357,7 +363,7 @@ function renderDictation(item) {
     bundledAudio.setRate(0.8);
     speak();
   });
-  card.querySelector("[data-voice=pause]").addEventListener("click", event => {
+  pauseButton.addEventListener("click", event => {
     if (event.currentTarget.textContent === "Pausa") {
       speaker.pause();
       event.currentTarget.textContent = "Continua";

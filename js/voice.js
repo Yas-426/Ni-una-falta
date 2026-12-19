@@ -89,6 +89,9 @@ export function createSpeechProvider() {
   function speak(text, onComplete = () => {}) {
     if (!synthesis || !Utterance || !voices.length) return false;
     synthesis.cancel();
+    // Chrome i Edge mantenen la síntesi pausada després del cancel(): sense
+    // aquest resume(), després de prémer Pausa no tornaria a sonar res.
+    synthesis.resume();
     clearTimeout(delayTimer);
     ended = onComplete;
     fragments = splitIntoFragments(text);
@@ -109,6 +112,7 @@ export function createSpeechProvider() {
     repeatLast() {
       if (!lastFragment || !voices.length) return false;
       synthesis.cancel();
+      synthesis.resume();
       clearTimeout(delayTimer);
       paused = false;
       waitingNext = false;
@@ -194,6 +198,8 @@ export function createBundledAudioProvider() {
   function playFragment(index) {
     clearTimeout(delayTimer);
     delayTimer = null;
+    paused = false;
+    waitingNext = false;
     player.pause();
     player.src = fragments[index];
     player.currentTime = 0;
