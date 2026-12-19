@@ -1,5 +1,6 @@
 import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
+import { comparePdfWords } from "./pdf.js";
 import { pickExercises } from "./session.js";
 import { continueTarget, notebookEntries, progressFacts, sessionProgress } from "./home.js";
 import { dictationScore, diffWords, normalizeDictation, pdfWords, stripWord, unifyApostrophes } from "./dictation.js";
@@ -742,39 +743,14 @@ function comparePdfText() {
     return;
   }
 
-  const expected = pdfWords(pdfText);
-  const actual = pdfWords(answer);
-  const rows = expected.length + 1;
-  const columns = actual.length + 1;
-  const lcs = Array.from({ length: rows }, () => Array(columns).fill(0));
-  for (let row = expected.length - 1; row >= 0; row -= 1) {
-    for (let column = actual.length - 1; column >= 0; column -= 1) {
-      lcs[row][column] = expected[row] === actual[column]
-        ? 1 + lcs[row + 1][column + 1]
-        : Math.max(lcs[row + 1][column], lcs[row][column + 1]);
-    }
+  const result = comparePdfWords(pdfWords(pdfText), pdfWords(answer));
+  if (!result) {
+    showToast("La resposta és massa llarga per comparar-la d'una vegada. Prova-ho amb un fragment més curt del PDF.");
+    return;
   }
+  const { differences, matches, compared, total } = result;
 
-  let row = 0;
-  let column = 0;
-  let matches = 0;
-  const differences = [];
-  while (row < expected.length || column < actual.length) {
-    if (row < expected.length && column < actual.length && expected[row] === actual[column]) {
-      differences.push({ kind: "match", word: actual[column] });
-      matches += 1;
-      row += 1;
-      column += 1;
-    } else if (row < expected.length && (column === actual.length || lcs[row + 1][column] >= lcs[row][column + 1])) {
-      differences.push({ kind: "missing", word: expected[row] });
-      row += 1;
-    } else if (column < actual.length) {
-      differences.push({ kind: "extra", word: actual[column] });
-      column += 1;
-    }
-  }
-
-  const percentage = expected.length ? Math.round(matches / expected.length * 100) : 0;
+  const percentage = total ? Math.round(matches / total * 100) : 0;
   const markup = differences.map(difference => {
     if (difference.kind === "match") return `<span class="pdf-match">${escapeHTML(difference.word)}</span>`;
     if (difference.kind === "missing") return `<span class="pdf-missing" title="Paraula que falta">${escapeHTML(difference.word)}</span>`;
@@ -783,7 +759,7 @@ function comparePdfText() {
 
   const feedback = document.querySelector("#pdf-feedback");
   feedback.innerHTML = `
-    <p class="pdf-result-summary"><strong>${percentage} % de coincidència.</strong> ${matches} paraules coincideixen del text original de ${expected.length}. Les paraules vermelles falten i les grogues són afegides o substituïdes.</p>
+    <p class="pdf-result-summary"><strong>${percentage} % de coincidència.</strong> ${matches} paraules coincideixen del text original de ${total}. Les paraules vermelles falten i les grogues són afegides o substituïdes.${compared < total ? ` Només es mostren les ${compared} primeres paraules del PDF; les ${total - compared} restants no les has arribat a escriure.` : ""}</p>
     <p class="pdf-diff">${markup}</p>`;
 }
 
