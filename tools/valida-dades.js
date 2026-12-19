@@ -40,6 +40,11 @@ function validateLevel(data, level, errors, rootDir) {
     if (item.type === "gap") {
       if (!item.prompt?.includes("_")) fail(`${name} (gap) no té cap buit "_" al prompt`);
       if (!item.answer) fail(`${name} (gap) no té answer`);
+      // Un guió per lletra: si n'hi ha menys, l'alumne n'escriu menys.
+      const blanks = (item.prompt ?? "").match(/_/gu)?.length ?? 0;
+      if (item.answer && blanks && blanks !== [...item.answer].length) {
+        fail(`${name} (gap) té ${blanks} guions però la resposta té ${[...item.answer].length} lletres`);
+      }
     }
     if (item.type === "choice") {
       if (!Array.isArray(item.options) || item.options.length < 2) fail(`${name} (choice) necessita almenys 2 options`);

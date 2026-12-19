@@ -28,6 +28,14 @@ test("detecta un exercici de buits sense cap buit al prompt", () => {
   assert.ok(validate(dir).some(error => error.includes("(gap)")));
 });
 
+test("detecta un buit amb menys guions que lletres té la resposta", () => {
+  const dir = copyWith(data => {
+    const item = data.exercises.find(entry => entry.type === "gap");
+    item.answer = `${item.answer}x`;
+  });
+  assert.ok(validate(dir).some(error => error.includes("guions")));
+});
+
 test("detecta una opció correcta que no és entre les opcions", () => {
   const dir = copyWith(data => { data.exercises.find(item => item.type === "choice").answer = "zzz"; });
   assert.ok(validate(dir).some(error => error.includes("(choice)")));
