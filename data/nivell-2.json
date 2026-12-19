@@ -39,7 +39,7 @@
     {"id":"c07","type":"choice","prompt":"Tria la forma correcta: La ___ del museu és nova.","answer":"col·lecció","options":["colecció","col·lecció","col.lecció"],"rule":"Col·lecció porta ela geminada, representada amb punt volat."},
     {"id":"c08","type":"choice","prompt":"Tria la forma correcta: La veïna ha ___ el text.","answer":"traduït","options":["traduit","traduït","traduhït"],"rule":"Traduït porta dièresi per marcar que la i forma un hiat."},
     {"id":"c09","type":"choice","prompt":"Tria: Això? ___ explicaré demà.","answer":"Ho","options":["Hi","Ho","L'hi"],"rule":"Ho substitueix una idea o un complement directe neutre."},
-    {"id":"c10","type":"choice","prompt":"Tria: ___ el llibre damunt la taula.","answer":"Deixa-hi","options":["Deixa-hi","Deixahi","Deixa ho"],"rule":"El pronom hi s'uneix al verb amb guionet quan va darrere."},
+    {"id":"c10","type":"choice","prompt":"Tria: Veus la taula? ___ el llibre.","answer":"Deixa-hi","options":["Deixa-hi","Deixahi","Deixa ho"],"rule":"El pronom hi s'uneix al verb amb guionet quan va darrere."},
     {"id":"e01","type":"detect","prompt":"**La** **veina** **ha** **arribat** **a** **casa**.","text":"La veina ha arribat a casa.","errors":["veina"],"rule":"Veïna porta dièresi perquè la i es pronuncia separadament."},
     {"id":"e02","type":"detect","prompt":"**No** **sé** **perquè** **has** **marxat**.","text":"No sé perquè has marxat.","errors":["perquè"],"rule":"En una pregunta indirecta s'escriu per què, separat i amb accent."},
     {"id":"e03","type":"detect","prompt":"**Hi** **ha** **una** **col·lecció** **de** **mapes**.","text":"Hi ha una col·lecció de mapes.","errors":[],"rule":"Totes les paraules estan ben escrites."},
