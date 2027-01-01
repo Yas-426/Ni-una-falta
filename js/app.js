@@ -30,6 +30,7 @@ let contentByLevel = new Map();
 let draftAnswer = null;
 let renderedDictationId = "";
 let toastHandle = null;
+let saveWarningShown = false;
 let pdfText = "";
 let pdfTimerSeconds = 300;
 let pdfTimerRemaining = 300;
@@ -57,6 +58,8 @@ function reportError(message, error) {
 
 function showToast(message) {
   const region = document.querySelector("#toast-region");
+  // Amb una activitat oberta, el que queda fora del diàleg no es veu.
+  (dialog.open ? dialog : document.body).append(region);
   region.innerHTML = `<div class="toast" role="status">${escapeHTML(message)}</div>`;
   clearTimeout(toastHandle);
   toastHandle = setTimeout(() => { region.replaceChildren(); }, 4200);
@@ -186,6 +189,12 @@ function restoreSession(level) {
   };
 }
 
+function saveProgress() {
+  if (saveState(state) || saveWarningShown) return;
+  saveWarningShown = true;
+  showToast("El navegador no deixa desar el progrés. Pots practicar, però es perdrà en tancar la pàgina.");
+}
+
 function persistSession(level, session) {
   state.sessions[level] = {
     dictationId: session.dictationId,
@@ -195,7 +204,7 @@ function persistSession(level, session) {
     finished: Boolean(session.finished)
   };
   state.activeLevel = level;
-  saveState(state);
+  saveProgress();
 }
 
 function getRuleRecord(rule) {
@@ -578,7 +587,7 @@ function finishSession() {
   currentSession.finished = true;
   persistSession(currentLevel, currentSession);
   state.activeLevel = null;
-  saveState(state);
+  saveProgress();
   renderLevels();
   renderNotebook();
   renderHero();
@@ -896,6 +905,8 @@ async function initialize() {
     state.completedLevels.forEach(level => { state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(top, level + 1)); });
     renderLevels();
     renderHero();
+    // Si no es pot desar, val més saber-ho abans de començar un nivell.
+    saveProgress();
   } catch (error) {
     reportError("No s'ha pogut iniciar l'aplicació. Serveix la carpeta per HTTP (Live Server o python3 -m http.server) i comprova que els fitxers de dades siguin vàlids.", error);
     document.querySelector("#level-grid").innerHTML = `<p role="alert">No s'han pogut carregar els nivells. Serveix la carpeta per HTTP i actualitza la pàgina.</p>`;
