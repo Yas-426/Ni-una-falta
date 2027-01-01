@@ -227,6 +227,7 @@ textarea.answer-input { display: block; min-height: 9.6em; padding: 6px 14px; li
 .diff { font-family: var(--serif); font-size: 1.05rem; line-height: 2; }
 .diff-correct { padding: 2px 4px; border-radius: 4px; background: var(--green-wash); color: var(--green); }
 .diff-error { padding: 2px 4px; border-radius: 4px; background: var(--red-wash); color: var(--red); text-decoration: line-through; }
+.diff-fix { padding: 2px 4px; color: var(--green-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
 .dialog-actions:empty { display: none; }

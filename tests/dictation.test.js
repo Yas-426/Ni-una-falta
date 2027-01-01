@@ -24,8 +24,7 @@ test("una paraula mal escrita es marca i diu què calia escriure", () => {
 
 test("una paraula que falta es marca com a error", () => {
   const result = diffWords("el gat negre dorm", "el gat dorm");
-  assert.equal(errors(result).length, 1);
-  assert.equal(errors(result)[0].word, "negre");
+  assert.deepEqual(errors(result), [{ kind: "error", word: "", expected: "negre" }]);
 });
 
 test("una paraula de més es marca com a error", () => {
