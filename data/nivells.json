@@ -1,7 +1,7 @@
 [
   {"level":1,"available":true,"title":"Els primers passos","focus":"b/v, g/j, h, essa sorda i sonora, accents i apostrofació"},
   {"level":2,"available":true,"title":"Sons i paraules que es confonen","focus":"x/ix/tx, ny/nn, l·l, dièresi, per què/perquè, hi/ho"},
-  {"level":3,"title":"Grafies i dièresi","focus":"x, ix, tx, ig, ny, nn, l·l i dièresi"},
+  {"level":3,"available":true,"title":"Finals que enganyen","focus":"-ig final, tj/tg/tll, qu i gu davant e/i, r/rr i consonants finals"},
   {"level":4,"title":"Accents i significats","focus":"accentuació, diacrítics, homòfons i formes interrogatives"},
   {"level":5,"title":"Pronoms i combinacions","focus":"pronoms febles, apostrofació, guionets i combinacions"},
   {"level":6,"title":"Frases ben construïdes","focus":"puntuació, connectors, per què/perquè/per que i precisió lèxica"},

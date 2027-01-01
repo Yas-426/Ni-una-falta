@@ -28,6 +28,14 @@ test("detecta un exercici de buits sense cap buit al prompt", () => {
   assert.ok(validate(dir).some(error => error.includes("(gap)")));
 });
 
+test("detecta un buit amb menys guions que lletres té la resposta", () => {
+  const dir = copyWith(data => {
+    const item = data.exercises.find(entry => entry.type === "gap");
+    item.answer = `${item.answer}x`;
+  });
+  assert.ok(validate(dir).some(error => error.includes("guions")));
+});
+
 test("detecta una opció correcta que no és entre les opcions", () => {
   const dir = copyWith(data => { data.exercises.find(item => item.type === "choice").answer = "zzz"; });
   assert.ok(validate(dir).some(error => error.includes("(choice)")));
@@ -36,6 +44,14 @@ test("detecta una opció correcta que no és entre les opcions", () => {
 test("detecta un error de detecció que no és una paraula marcada", () => {
   const dir = copyWith(data => { data.exercises.find(item => item.type === "detect").errors = ["inexistent"]; });
   assert.ok(validate(dir).some(error => error.includes("(detect)")));
+});
+
+test("detecta un enunciat de detecció que diu quantes paraules cal clicar", () => {
+  const dir = copyWith(data => {
+    const item = data.exercises.find(entry => entry.type === "detect");
+    item.prompt = `Clica la paraula mal escrita: ${item.prompt}`;
+  });
+  assert.ok(validate(dir).some(error => error.includes("sense «Clica…»")));
 });
 
 test("detecta identificadors d'exercici repetits i àudios que falten", () => {

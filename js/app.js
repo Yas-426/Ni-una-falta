@@ -1,6 +1,9 @@
 import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
+import { comparePdfWords } from "./pdf.js";
 import { pickExercises } from "./session.js";
+import { continueTarget, notebookEntries, progressFacts, sessionProgress } from "./home.js";
+import { dictationReviewed, dictationScore, diffWords, normalizeDictation, pdfWords, stripWord, unifyApostrophes } from "./dictation.js";
 
 const LEVEL_COUNT = 10;
 const PASS_MARK = 0.8;
@@ -27,6 +30,13 @@ let contentByLevel = new Map();
 let draftAnswer = null;
 let renderedDictationId = "";
 let toastHandle = null;
+let pdfText = "";
+let pdfTimerSeconds = 300;
+let pdfTimerRemaining = 300;
+let pdfTimerHandle = null;
+let pdfTimerRunning = false;
+let pdfRecognition = null;
+let pdfListening = false;
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -34,25 +44,10 @@ function escapeHTML(value) {
   })[character]);
 }
 
-function unifyApostrophes(value) {
-  return String(value).normalize("NFC").replace(/[’‘ʼ´`]/gu, "'");
-}
-
 function normalize(value) {
   return unifyApostrophes(value).toLocaleLowerCase("ca")
     .replace(/[¿?¡!,.;:…“”()]/gu, " ")
     .replace(/\s+/gu, " ").trim();
-}
-
-function normalizeDictation(value) {
-  return unifyApostrophes(value)
-    .replace(/[¿?¡!,.;:…“”()]/gu, " ")
-    .replace(/\s+/gu, " ").trim();
-}
-
-function stripWord(value) {
-  return unifyApostrophes(value)
-    .replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+$/gu, "");
 }
 
 function reportError(message, error) {
@@ -79,14 +74,29 @@ function playFeedbackSound(correct) {
 
 function renderNotebook() {
   const notebook = document.querySelector("#notebook-content");
-  const entries = Object.entries(state.mistakes).sort((a, b) => b[1].count - a[1].count);
-  if (!entries.length) {
+  const { items, more } = notebookEntries(state.mistakes, Date.now());
+  if (!items.length) {
     notebook.innerHTML = `<p class="notebook-empty">Encara no hi ha errors desats. Quan en cometis un, hi trobaràs la regla i podràs reforçar-la en sessions futures.</p>`;
     return;
   }
-  notebook.innerHTML = `<div class="error-list">${entries.map(([rule, item]) => `
-    <div class="error-rule"><span>${escapeHTML(rule)}</span><span>${item.count} ${item.count === 1 ? "error" : "errors"}</span></div>
-  `).join("")}</div>`;
+  notebook.innerHTML = `<div class="error-list">${items.map(item => `
+    <div class="error-rule"><span class="error-rule-text">${escapeHTML(item.rule)}</span><span class="error-rule-meta">${item.count} ${item.count === 1 ? "error" : "errors"} · repàs ${escapeHTML(item.when)}</span></div>
+  `).join("")}</div>${more ? `<p class="notebook-more">i ${more} ${more === 1 ? "regla" : "regles"} més</p>` : ""}`;
+}
+
+function availableLevels() {
+  return [...contentByLevel.keys()];
+}
+
+function renderHero() {
+  const target = continueTarget(state, availableLevels());
+  const facts = progressFacts(state, Date.now());
+  const button = document.querySelector("#hero-continue");
+  button.textContent = `${target.label} →`;
+  button.dataset.level = String(target.level);
+  document.querySelector("#fact-passed").textContent = facts.passed;
+  document.querySelector("#fact-score").textContent = facts.lastScore;
+  document.querySelector("#fact-review").textContent = String(facts.toReview);
 }
 
 function levelStatus(number) {
@@ -97,15 +107,22 @@ function levelStatus(number) {
 
 function renderLevels() {
   const grid = document.querySelector("#level-grid");
+  const target = continueTarget(state, availableLevels());
   grid.innerHTML = levels.map(level => {
     const status = levelStatus(level.level);
     const result = state.levelResults[level.level];
-    const labelsByStatus = { completed: "Superat", "in-progress": level.level === state.unlockedLevel ? "En curs" : "Disponible", locked: "Bloquejat" };
-    const detail = status === "locked" ? "Supera el nivell anterior" : `${level.focus}`;
-    return `<button class="level-card ${status}" data-level="${level.level}" ${status === "locked" ? "disabled" : ""} aria-label="Nivell ${level.level}: ${escapeHTML(level.title)}. ${labelsByStatus[status]}">
-      <span class="level-row"><span class="level-number">${level.level.toString().padStart(2, "0")}</span><span class="level-status">${labelsByStatus[status]}${result ? ` · ${result}%` : ""}</span></span>
+    const current = status === "in-progress" && level.level === target.level;
+    const score = Number.isFinite(result) ? ` · ${result} %` : "";
+    const label = status === "completed" ? `✓ Superat${score}`
+      : status === "locked" ? "Bloquejat" : `${current ? "En curs" : "Disponible"}${score}`;
+    const detail = status === "locked" ? "Supera el nivell anterior" : level.focus;
+    const progress = status === "locked" ? null : sessionProgress(state.sessions?.[level.level]);
+    const bar = progress === null ? "" : `<span class="level-bar" aria-hidden="true"><i style="width:${Math.round(progress * 100)}%"></i></span>`;
+    return `<button class="level-card ${status}${current ? " current" : ""}" data-level="${level.level}" ${status === "locked" ? "disabled" : ""} aria-label="Nivell ${level.level}: ${escapeHTML(level.title)}. ${label}">
+      <span class="level-row"><span class="level-number">${level.level.toString().padStart(2, "0")}</span><span class="level-status">${label}</span></span>
       <span class="level-name">${escapeHTML(level.title)}</span>
-      <span class="${status === "locked" ? "level-locked" : "level-name"}">${escapeHTML(detail)}</span>
+      <span class="${status === "locked" ? "level-locked" : "level-focus"}">${escapeHTML(detail)}</span>
+      ${bar}
     </button>`;
   }).join("");
   grid.querySelectorAll("[data-level]").forEach(button => button.addEventListener("click", () => beginLevel(Number(button.dataset.level))));
@@ -232,17 +249,16 @@ function renderPrompt(text, target) {
     button.addEventListener("click", () => {
       const selected = button.classList.toggle("selected");
       button.setAttribute("aria-pressed", String(selected));
-      const current = new Set(draftAnswer ?? []);
-      if (selected) current.add(word);
-      else current.delete(word);
-      draftAnswer = [...current];
+      // La resposta surt dels botons marcats i no d'un conjunt de paraules:
+      // si una paraula surt dues vegades («és», «la»), cada botó compta sol.
+      draftAnswer = [...target.querySelectorAll(".error-word.selected")].map(element => element.textContent);
     });
     fragment.append(button);
   });
   target.replaceChildren(fragment);
 }
 
-function renderDictation(item, session, position) {
+function renderDictation(item) {
   const usesBundledAudio = Array.isArray(item.audio) && item.audio.length > 0;
   let speaker = usesBundledAudio ? bundledAudio : voice;
   let nativeVoiceAvailable = false;
@@ -286,7 +302,12 @@ function renderDictation(item, session, position) {
       warning.textContent = speakWarning();
     }
   });
+  const pauseButton = card.querySelector("[data-voice=pause]");
+  // Cada lectura nova comença sonant: el botó de pausa ha de tornar a dir
+  // «Pausa», o el primer clic no faria res.
+  const resetPauseButton = () => { pauseButton.textContent = "Pausa"; };
   const speak = async () => {
+    resetPauseButton();
     if (usesBundledAudio) {
       if (nativeVoiceAvailable) {
         bundledAudio.stop();
@@ -327,7 +348,8 @@ function renderDictation(item, session, position) {
   };
   card.querySelector("[data-voice=play]").addEventListener("click", speak);
   card.querySelector("[data-voice=repeat]").addEventListener("click", () => {
-    if (!speaker.repeatLast()) showToast("Reprodueix el dictat abans de repetir-ne un fragment.");
+    if (speaker.repeatLast()) resetPauseButton();
+    else showToast("Reprodueix el dictat abans de repetir-ne un fragment.");
   });
   card.querySelector("[data-voice=slow]").addEventListener("click", () => {
     card.querySelector("[data-rate]").value = "0.7";
@@ -341,7 +363,7 @@ function renderDictation(item, session, position) {
     bundledAudio.setRate(0.8);
     speak();
   });
-  card.querySelector("[data-voice=pause]").addEventListener("click", event => {
+  pauseButton.addEventListener("click", event => {
     if (event.currentTarget.textContent === "Pausa") {
       speaker.pause();
       event.currentTarget.textContent = "Continua";
@@ -363,58 +385,27 @@ function renderDictation(item, session, position) {
     const expected = normalizeDictation(item.text);
     const actual = normalizeDictation(answer);
     const correct = expected === actual;
+    const score = correct ? 1 : dictationScore(expected, actual);
     const rule = "Repassa les regles del nivell: " + contentByLevel.get(Number(document.querySelector("#dialog-eyebrow").dataset.level)).focus + ".";
-    showDictationFeedback(item.text, answer, correct, rule);
-    finishAnswer(rule, correct);
+    showDictationFeedback(item.text, answer, correct, rule, score);
+    // Al quadern no hi va cada paraula fallada: només els dictats per sota
+    // del llindar, i un dictat que el supera esborra la regla com a repassada.
+    finishAnswer(rule, correct, score, dictationReviewed(score));
   }, () => textBox.value.trim().length > 0);
 }
 
-function showDictationFeedback(expected, actual, correct, rule) {
+function showDictationFeedback(expected, actual, correct, rule, score = correct ? 1 : 0) {
   const feedback = document.createElement("div");
   feedback.className = `feedback ${correct ? "correct" : "incorrect"}`;
   if (correct) {
     feedback.textContent = "Molt bé! Has escrit el dictat correctament.";
   } else {
-    const expectedWords = expected.split(/\s+/u);
-    const actualWords = actual.split(/\s+/u);
-    const rows = expectedWords.length + 1;
-    const columns = actualWords.length + 1;
-    const distances = Array.from({ length: rows }, () => Array(columns).fill(0));
-    for (let row = 0; row < rows; row += 1) distances[row][0] = row;
-    for (let column = 0; column < columns; column += 1) distances[0][column] = column;
-    for (let row = 1; row < rows; row += 1) {
-      for (let column = 1; column < columns; column += 1) {
-        const sameWord = stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1]);
-        distances[row][column] = sameWord
-          ? distances[row - 1][column - 1]
-          : 1 + Math.min(distances[row - 1][column - 1], distances[row - 1][column], distances[row][column - 1]);
-      }
-    }
-    const differences = [];
-    let row = expectedWords.length;
-    let column = actualWords.length;
-    while (row || column) {
-      if (row && column && stripWord(expectedWords[row - 1]) === stripWord(actualWords[column - 1])) {
-        differences.push({ kind: "correct", word: actualWords[column - 1] });
-        row -= 1;
-        column -= 1;
-      } else if (row && column && distances[row][column] === distances[row - 1][column - 1] + 1) {
-        differences.push({ kind: "error", word: actualWords[column - 1], expected: expectedWords[row - 1] });
-        row -= 1;
-        column -= 1;
-      } else if (row && distances[row][column] === distances[row - 1][column] + 1) {
-        differences.push({ kind: "error", word: expectedWords[row - 1], expected: expectedWords[row - 1] });
-        row -= 1;
-      } else {
-        differences.push({ kind: "error", word: actualWords[column - 1] });
-        column -= 1;
-      }
-    }
-    const markup = differences.reverse().map(difference => {
+    const differences = diffWords(expected, actual);
+    const markup = differences.map(difference => {
       const title = difference.expected ? ` title="S'escriu: ${escapeHTML(difference.expected)}"` : "";
       return `<span class="${difference.kind === "correct" ? "diff-correct" : "diff-error"}"${title}>${escapeHTML(difference.word)}</span>`;
     }).join(" ");
-    feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong><p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
+    feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong> Has escrit bé el ${Math.round(score * 100)} % del dictat.<p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
   }
   feedbackRegion.replaceChildren(feedback);
 }
@@ -422,7 +413,7 @@ function showDictationFeedback(expected, actual, correct, rule) {
 function renderExercise(item) {
   draftAnswer = null;
   if (item.type === "dictation") {
-    renderDictation(item, currentSession, currentIndex);
+    renderDictation(item);
     return;
   }
   const card = document.createElement("div");
@@ -546,12 +537,11 @@ function showExerciseFeedback(item, correct) {
   feedbackRegion.replaceChildren(result);
 }
 
-function finishAnswer(rule, correct) {
+function finishAnswer(rule, correct, score = correct ? 1 : 0, reviewed = correct) {
   playFeedbackSound(correct);
-  currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct };
-  registerResult(rule, correct);
+  currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct, score };
+  registerResult(rule, reviewed);
   persistSession(currentLevel, currentSession);
-  saveState(state);
   document.querySelector("#session-progress-label").textContent = `${currentIndex + 1} / ${currentSession.itemIds.length}`;
   document.querySelector("#session-progress-bar").style.width = `${(currentIndex + 1) / currentSession.itemIds.length * 100}%`;
   if (!correct) {
@@ -575,8 +565,9 @@ function advanceSession() {
 
 function finishSession() {
   const answers = Object.values(currentSession.answers);
+  const points = answers.reduce((total, result) => total + (result.score ?? (result.correct ? 1 : 0)), 0);
   const correctCount = answers.filter(result => result.correct).length;
-  const percentage = Math.round(correctCount / answers.length * 100);
+  const percentage = Math.round(points / answers.length * 100);
   state.levelResults[currentLevel] = percentage;
   const passed = percentage >= PASS_MARK * 100;
   const hasNextLevel = contentByLevel.has(currentLevel + 1);
@@ -585,12 +576,12 @@ function finishSession() {
     state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(highestAvailableLevel(), currentLevel + 1));
   }
   currentSession.finished = true;
-  state.activeLevel = null;
   persistSession(currentLevel, currentSession);
   state.activeLevel = null;
   saveState(state);
   renderLevels();
   renderNotebook();
+  renderHero();
   const content = document.createElement("div");
   content.className = "celebration";
   content.innerHTML = `<div class="celebration-icon" aria-hidden="true">${passed ? "🎉" : "✏️"}</div>
@@ -692,6 +683,204 @@ function highestAvailableLevel() {
   return Math.max(1, ...contentByLevel.keys());
 }
 
+function formatPdfTimer(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+}
+
+function updatePdfTimer() {
+  document.querySelector("#pdf-timer-time").textContent = formatPdfTimer(pdfTimerRemaining);
+  document.querySelector("#pdf-timer-start").textContent = pdfTimerRunning
+    ? "Pausa"
+    : pdfTimerRemaining < pdfTimerSeconds ? "Continua" : "Inicia";
+}
+
+function resetPdfTimer() {
+  clearInterval(pdfTimerHandle);
+  pdfTimerHandle = null;
+  pdfTimerRunning = false;
+  const minutes = Math.max(1, Math.min(120, Number(document.querySelector("#pdf-timer-minutes").value) || 5));
+  pdfTimerSeconds = minutes * 60;
+  pdfTimerRemaining = pdfTimerSeconds;
+  updatePdfTimer();
+}
+
+async function loadPdf(file) {
+  const status = document.querySelector("#pdf-status");
+  if (!file) return;
+  if (file.type !== "application/pdf" && !file.name.toLocaleLowerCase().endsWith(".pdf")) {
+    status.textContent = "El fitxer seleccionat no és un PDF.";
+    return;
+  }
+  status.textContent = "Llegint el PDF...";
+  try {
+    const pdfjsLib = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/5.4.394/pdf.min.mjs");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/5.4.394/pdf.worker.min.mjs";
+    const buffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      let pageText = "";
+      for (const item of content.items) {
+        if (typeof item.str === "string") pageText += `${item.str} `;
+      }
+      pages.push(pageText.replace(/\s+/gu, " ").trim());
+    }
+    pdfText = pages.filter(Boolean).join("\n\n");
+    if (!pdfText) {
+      throw new Error("El PDF no conté text seleccionable.");
+    }
+    document.querySelector("#pdf-text").textContent = pdfText;
+    document.querySelector("#pdf-answer").value = "";
+    document.querySelector("#pdf-feedback").replaceChildren();
+    document.querySelector("#pdf-workspace").hidden = false;
+    status.textContent = `PDF carregat: ${pdf.numPages} ${pdf.numPages === 1 ? "pàgina" : "pàgines"} i ${pdfWords(pdfText).length} paraules aproximades.`;
+  } catch (error) {
+    console.error("No s'ha pogut llegir el PDF.", error);
+    status.textContent = `No s'ha pogut llegir el PDF. ${error.message ?? "Comprova que tingui text seleccionable."}`;
+  }
+}
+
+function comparePdfText() {
+  const answer = document.querySelector("#pdf-answer").value;
+  if (!pdfText || !answer.trim()) {
+    showToast("Carrega un PDF i escriu o dicta una resposta abans de comparar.");
+    return;
+  }
+
+  const result = comparePdfWords(pdfWords(pdfText), pdfWords(answer));
+  if (!result) {
+    showToast("La resposta és massa llarga per comparar-la d'una vegada. Prova-ho amb un fragment més curt del PDF.");
+    return;
+  }
+  const { differences, matches, compared, total } = result;
+
+  const percentage = total ? Math.round(matches / total * 100) : 0;
+  const markup = differences.map(difference => {
+    if (difference.kind === "match") return `<span class="pdf-match">${escapeHTML(difference.word)}</span>`;
+    if (difference.kind === "missing") return `<span class="pdf-missing" title="Paraula que falta">${escapeHTML(difference.word)}</span>`;
+    return `<span class="pdf-extra" title="Paraula que s'ha afegit">${escapeHTML(difference.word)}</span>`;
+  }).join(" ");
+
+  const feedback = document.querySelector("#pdf-feedback");
+  feedback.innerHTML = `
+    <p class="pdf-result-summary"><strong>${percentage} % de coincidència.</strong> ${matches} paraules coincideixen del text original de ${total}. Les paraules vermelles falten i les grogues són afegides o substituïdes.${compared < total ? ` Només es mostren les ${compared} primeres paraules del PDF; les ${total - compared} restants no les has arribat a escriure.` : ""}</p>
+    <p class="pdf-diff">${markup}</p>`;
+}
+
+function setupPdfControls() {
+  const fileInput = document.querySelector("#pdf-file");
+  const minutesInput = document.querySelector("#pdf-timer-minutes");
+  const timerStart = document.querySelector("#pdf-timer-start");
+  const timerReset = document.querySelector("#pdf-timer-reset");
+
+  resetPdfTimer();
+  fileInput.addEventListener("change", event => loadPdf(event.target.files?.[0]));
+  minutesInput.addEventListener("change", () => {
+    if (!pdfTimerRunning) resetPdfTimer();
+  });
+  timerReset.addEventListener("click", resetPdfTimer);
+  timerStart.addEventListener("click", () => {
+    if (pdfTimerRunning) {
+      clearInterval(pdfTimerHandle);
+      pdfTimerHandle = null;
+      pdfTimerRunning = false;
+      updatePdfTimer();
+      return;
+    }
+    if (pdfTimerRemaining <= 0) pdfTimerRemaining = pdfTimerSeconds;
+    pdfTimerRunning = true;
+    updatePdfTimer();
+    pdfTimerHandle = setInterval(() => {
+      pdfTimerRemaining -= 1;
+      updatePdfTimer();
+      if (pdfTimerRemaining <= 0) {
+        clearInterval(pdfTimerHandle);
+        pdfTimerHandle = null;
+        pdfTimerRunning = false;
+        updatePdfTimer();
+        document.querySelector("#pdf-status").textContent = "Temps finalitzat.";
+        voice.stop();
+        showToast("El temporitzador ha finalitzat.");
+      }
+    }, 1000);
+  });
+
+  document.querySelector("#pdf-read").addEventListener("click", async () => {
+    if (!pdfText) {
+      showToast("Primer has de carregar un PDF.");
+      return;
+    }
+    voice.setRate(0.8);
+    const availableVoices = await voice.waitForVoices();
+    if (!availableVoices.length) {
+      document.querySelector("#pdf-status").textContent = "No s'ha trobat una veu catalana. Instal·la'n una al sistema i reinicia el navegador.";
+      showToast("No s'ha trobat cap veu catalana disponible.");
+      return;
+    }
+    document.querySelector("#pdf-status").textContent = `Llegint amb ${voice.getVoiceName()}.`;
+    voice.speak(pdfText);
+  });
+
+  document.querySelector("#pdf-compare").addEventListener("click", comparePdfText);
+
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micButton = document.querySelector("#pdf-mic");
+  if (!Recognition) {
+    micButton.disabled = true;
+    micButton.title = "La transcripció per veu necessita Chrome o Edge.";
+  } else {
+    pdfRecognition = new Recognition();
+    pdfRecognition.lang = "ca-ES";
+    pdfRecognition.continuous = true;
+    pdfRecognition.interimResults = true;
+    pdfRecognition.onresult = event => {
+      let interim = "";
+      let finalText = "";
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const transcript = event.results[index][0].transcript;
+        if (event.results[index].isFinal) finalText += `${transcript} `;
+        else interim += transcript;
+      }
+      const answer = document.querySelector("#pdf-answer");
+      if (finalText) answer.value = `${answer.value} ${finalText}`.trim();
+      answer.setAttribute("aria-description", interim ? `Reconeixement en curs: ${interim}` : "");
+    };
+    pdfRecognition.onerror = event => {
+      pdfListening = false;
+      micButton.classList.remove("pdf-listening");
+      micButton.textContent = "Escolta amb el micròfon";
+      document.querySelector("#pdf-status").textContent = `No s'ha pogut utilitzar el micròfon: ${event.error}.`;
+    };
+    pdfRecognition.onend = () => {
+      if (pdfListening) {
+        try { pdfRecognition.start(); } catch (_) { /* El navegador ja està tornant a iniciar el reconeixement. */ }
+      }
+    };
+    micButton.addEventListener("click", () => {
+      if (!pdfText) {
+        showToast("Primer has de carregar un PDF.");
+        return;
+      }
+      if (pdfListening) {
+        pdfListening = false;
+        pdfRecognition.stop();
+        micButton.classList.remove("pdf-listening");
+        micButton.textContent = "Escolta amb el micròfon";
+        return;
+      }
+      pdfListening = true;
+      micButton.classList.add("pdf-listening");
+      micButton.textContent = "Atura el micròfon";
+      document.querySelector("#pdf-status").textContent = "Escoltant. Parla o llegix el text en veu alta.";
+      try { pdfRecognition.start(); } catch (error) { console.error("No s'ha pogut iniciar el reconeixement de veu.", error); }
+    });
+  }
+}
+
 async function initialize() {
   renderNotebook();
   try {
@@ -706,6 +895,7 @@ async function initialize() {
     state.unlockedLevel = Math.max(1, Math.min(top, state.unlockedLevel));
     state.completedLevels.forEach(level => { state.unlockedLevel = Math.max(state.unlockedLevel, Math.min(top, level + 1)); });
     renderLevels();
+    renderHero();
   } catch (error) {
     reportError("No s'ha pogut iniciar l'aplicació. Serveix la carpeta per HTTP (Live Server o python3 -m http.server) i comprova que els fitxers de dades siguin vàlids.", error);
     document.querySelector("#level-grid").innerHTML = `<p role="alert">No s'han pogut carregar els nivells. Serveix la carpeta per HTTP i actualitza la pàgina.</p>`;
@@ -715,10 +905,20 @@ async function initialize() {
 dialog.addEventListener("close", () => {
   voice.stop();
   bundledAudio.stop();
+  if (contentByLevel.size) {
+    renderLevels();
+    renderNotebook();
+    renderHero();
+  }
 });
 document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
+document.querySelector("#hero-continue").addEventListener("click", event => {
+  const level = Number(event.currentTarget.dataset.level);
+  if (level) beginLevel(level);
+});
 document.querySelectorAll('.topbar nav a').forEach(link => link.addEventListener("click", () => {
   if (link.hash === "#quadern") renderNotebook();
 }));
 
+setupPdfControls();
 initialize();
