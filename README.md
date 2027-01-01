@@ -61,17 +61,23 @@ Després, tria una opció:
 index.html              pàgina principal
 css/style.css           estils
 js/app.js               nivells, exercicis i correcció
+js/home.js              dades de la portada i del quadern d'errors
+js/session.js           tria dels exercicis de cada sessió
+js/dictation.js         comparació i puntuació dels dictats
+js/pdf.js               comparació amb el text d'un PDF
 js/voice.js             reproducció de la veu
 js/fragments.js         divisió dels dictats en fragments (compartida amb el generador)
 js/storage.js           progrés desat a localStorage
 data/                   continguts dels nivells (JSON)
 assets/audio/           àudios dels dictats
 tools/genera-audios.js  generador d'àudios
+tools/valida-dades.js   validador dels continguts
+tests/                  proves (npm test)
 ```
 
 ## Afegir contingut
 
-Els continguts són a `data/nivell-1.json` i `data/nivell-2.json`. Un nivell complet necessita **almenys 15 dictats i 40 exercicis** (cada sessió n'agafa 30), amb els quatre tipus representats. Cada exercici té un `id` únic dins del nivell, un `type`, un `prompt` i una explicació (`rule`).
+Els continguts són a `data/nivell-N.json`, un fitxer per nivell. Un nivell complet necessita **almenys 15 dictats i 40 exercicis** (cada sessió n'agafa 30), amb els quatre tipus representats. Cada exercici té un `id` únic dins del nivell, un `type`, un `prompt` i una explicació (`rule`).
 
 | `type` | Camps específics |
 |---|---|
@@ -111,4 +117,4 @@ Per defecte només es generen els àudios que falten; afegeix `--force` per refe
 
 La secció **Pràctica amb PDF** permet pujar un PDF amb text seleccionable, llegir-lo amb la veu catalana del navegador i practicar-lo amb un temporitzador. El text i els fitxers no s'envien a cap servidor: el PDF s'extreu al navegador mitjançant PDF.js (carregat des de cdnjs) i la veu sintètica és la del sistema. Cal tenir accés al CDN per carregar la biblioteca.
 
-El reconeixement oral utilitza la API de reconeixement de veu del navegador i només està disponible als navegadors compatibles, normalment Chrome o Edge. Cal concedir permís al micròfon i mantenir la pàgina oberta amb HTTPS o en localhost. També es pot escriure o corregir manualment el text abans de comparar-lo amb el PDF.
+El reconeixement oral utilitza l'API de reconeixement de veu del navegador i només està disponible als navegadors compatibles, normalment Chrome o Edge. Cal concedir permís al micròfon i mantenir la pàgina oberta amb HTTPS o en localhost. També es pot escriure o corregir manualment el text abans de comparar-lo amb el PDF.
