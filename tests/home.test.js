@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { continueTarget, notebookEntries, progressFacts, reviewLabel, sessionProgress } from "../js/home.js";
+import { continueTarget, levelStatus, notebookEntries, progressFacts, reviewLabel, sessionProgress } from "../js/home.js";
 
 const now = Date.UTC(2026, 11, 6);
 const DAY = 86_400_000;
@@ -87,4 +87,16 @@ test("continueTarget: un intent suspès ja no compta com a començar de zero", (
 test("progressFacts: l'última nota inclou un intent suspès", () => {
   assert.equal(progressFacts(fresh({ levelResults: { 1: 70 } }), now).lastScore, "70 %");
   assert.equal(progressFacts(fresh({ completedLevels: [1], levelResults: { 1: 90, 2: 60 } }), now).lastScore, "60 %");
+});
+
+test("un nivell sense activitats surt en preparació, també amb l'anterior superat", () => {
+  const state = { ...fresh, unlockedLevel: 3, completedLevels: [1, 2, 3] };
+  assert.equal(levelStatus(4, state, [1, 2, 3]), "coming");
+  assert.equal(levelStatus(3, state, [1, 2, 3]), "completed");
+});
+
+test("un nivell amb activitats està bloquejat fins que se supera l'anterior", () => {
+  const state = { ...fresh, unlockedLevel: 2, completedLevels: [1] };
+  assert.equal(levelStatus(2, state, [1, 2, 3]), "in-progress");
+  assert.equal(levelStatus(3, state, [1, 2, 3]), "locked");
 });
