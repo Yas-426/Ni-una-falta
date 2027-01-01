@@ -1,5 +1,6 @@
 import { loadState, saveState } from "./storage.js";
 import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
+import { registerResult } from "./review.js";
 import { comparePdfWords } from "./pdf.js";
 import { pickExercises } from "./session.js";
 import { continueTarget, notebookEntries, progressFacts, sessionProgress } from "./home.js";
@@ -196,29 +197,6 @@ function persistSession(level, session) {
   };
   state.activeLevel = level;
   saveState(state);
-}
-
-function getRuleRecord(rule) {
-  if (!state.mistakes[rule]) {
-    state.mistakes[rule] = { count: 0, correctInRow: 0, nextReview: Date.now() };
-  }
-  return state.mistakes[rule];
-}
-
-function registerResult(rule, correct) {
-  const existing = state.mistakes[rule];
-  if (correct) {
-    if (!existing) return;
-    existing.correctInRow += 1;
-    const intervals = [1, 3, 7, 14];
-    const interval = intervals[Math.min(existing.correctInRow - 1, intervals.length - 1)];
-    existing.nextReview = Date.now() + interval * 24 * 60 * 60 * 1000;
-  } else {
-    const record = getRuleRecord(rule);
-    record.count += 1;
-    record.correctInRow = 0;
-    record.nextReview = Date.now() + 24 * 60 * 60 * 1000;
-  }
 }
 
 function speakWarning() {
@@ -540,7 +518,7 @@ function showExerciseFeedback(item, correct) {
 function finishAnswer(rule, correct, score = correct ? 1 : 0, reviewed = correct) {
   playFeedbackSound(correct);
   currentSession.answers[renderedDictationId || currentSession.itemIds[currentIndex]] = { correct, score };
-  registerResult(rule, reviewed);
+  registerResult(state.mistakes, rule, reviewed, Date.now());
   persistSession(currentLevel, currentSession);
   document.querySelector("#session-progress-label").textContent = `${currentIndex + 1} / ${currentSession.itemIds.length}`;
   document.querySelector("#session-progress-bar").style.width = `${(currentIndex + 1) / currentSession.itemIds.length * 100}%`;
