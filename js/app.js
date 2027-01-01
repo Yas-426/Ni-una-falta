@@ -729,10 +729,13 @@ async function loadPdf(file) {
       }
       pages.push(pageText.replace(/\s+/gu, " ").trim());
     }
-    pdfText = pages.filter(Boolean).join("\n\n");
-    if (!pdfText) {
+    // Fins que no se sap que el PDF nou té text, es conserva l'anterior: és el
+    // que encara es veu a la pantalla.
+    const extracted = pages.filter(Boolean).join("\n\n");
+    if (!extracted) {
       throw new Error("El PDF no conté text seleccionable.");
     }
+    pdfText = extracted;
     document.querySelector("#pdf-text").textContent = pdfText;
     document.querySelector("#pdf-answer").value = "";
     document.querySelector("#pdf-feedback").replaceChildren();
