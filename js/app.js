@@ -875,7 +875,7 @@ function setupPdfControls() {
       pdfListening = true;
       micButton.classList.add("pdf-listening");
       micButton.textContent = "Atura el micròfon";
-      document.querySelector("#pdf-status").textContent = "Escoltant. Parla o llegix el text en veu alta.";
+      document.querySelector("#pdf-status").textContent = "Escoltant. Parla o llegeix el text en veu alta.";
       try { pdfRecognition.start(); } catch (error) { console.error("No s'ha pogut iniciar el reconeixement de veu.", error); }
     });
   }
