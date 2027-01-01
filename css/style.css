@@ -215,6 +215,7 @@ textarea.answer-input { display: block; min-height: 9.6em; padding: 6px 14px; li
 .voice-control-setting { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--white); color: var(--muted); font-size: .8rem; }
 .voice-control-setting input { width: 85px; accent-color: var(--red); }
 .voice-control-setting select { border: 0; background: transparent; color: var(--ink); font: inherit; }
+.voice-control-setting[hidden] { display: none; }
 .voice-message { margin: 0 0 14px; padding: 10px 13px; border-radius: var(--radius-s); background: #fff4d6; color: #6b4d00; font-size: .84rem; }
 .voice-message.voice-ready { background: var(--green-wash); color: var(--green-dark); }
 .voice-message[hidden] { display: none; }
