@@ -60,3 +60,13 @@ test("un dictat del 80 % o més es dona per repassat al quadern", () => {
   assert.equal(dictationReviewed(0.79), false);
   assert.equal(dictationReviewed(0), false);
 });
+
+test("la ela geminada escrita amb el caràcter ŀ és la mateixa que amb l·l", () => {
+  assert.equal(normalizeDictation("Una noveŀla i una COĿLECCIÓ"), "Una novel·la i una COL·LECCIÓ");
+  assert.equal(stripWord("coŀlecció,"), "col·lecció");
+  assert.notEqual(normalizeDictation("novela"), normalizeDictation("novel·la"));
+});
+
+test("al PDF, una paraula amb ela geminada compta com una sola paraula", () => {
+  assert.deepEqual(pdfWords("La noveŀla · il·lustrada"), ["la", "novel·la", "il·lustrada"]);
+});
