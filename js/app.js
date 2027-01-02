@@ -38,6 +38,7 @@ let pdfTimerHandle = null;
 let pdfTimerRunning = false;
 let pdfRecognition = null;
 let pdfListening = false;
+let pdfReading = false;
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -613,6 +614,7 @@ function beginLevel(level) {
     showToast("Aquest nivell encara no té activitats publicades.");
     return;
   }
+  stopPdfReading();
   currentLevel = level;
   currentSession = restoreSession(level);
   currentIndex = currentSession.index;
@@ -684,6 +686,17 @@ function resetPdfTimer() {
   updatePdfTimer();
 }
 
+function setPdfReading(reading) {
+  pdfReading = reading;
+  document.querySelector("#pdf-read").textContent = reading ? "Atura la lectura" : "Llegeix el text";
+}
+
+function stopPdfReading() {
+  if (!pdfReading) return;
+  voice.stop();
+  setPdfReading(false);
+}
+
 async function loadPdf(file) {
   const status = document.querySelector("#pdf-status");
   if (!file) return;
@@ -707,10 +720,14 @@ async function loadPdf(file) {
       }
       pages.push(pageText.replace(/\s+/gu, " ").trim());
     }
-    pdfText = pages.filter(Boolean).join("\n\n");
-    if (!pdfText) {
+    // Fins que no se sap que el PDF nou té text, es conserva l'anterior: és el
+    // que encara es veu a la pantalla.
+    const extracted = pages.filter(Boolean).join("\n\n");
+    if (!extracted) {
       throw new Error("El PDF no conté text seleccionable.");
     }
+    stopPdfReading();
+    pdfText = extracted;
     document.querySelector("#pdf-text").textContent = pdfText;
     document.querySelector("#pdf-answer").value = "";
     document.querySelector("#pdf-feedback").replaceChildren();
@@ -781,7 +798,7 @@ function setupPdfControls() {
         pdfTimerRunning = false;
         updatePdfTimer();
         document.querySelector("#pdf-status").textContent = "Temps finalitzat.";
-        voice.stop();
+        stopPdfReading();
         showToast("El temporitzador ha finalitzat.");
       }
     }, 1000);
@@ -792,15 +809,30 @@ function setupPdfControls() {
       showToast("Primer has de carregar un PDF.");
       return;
     }
-    voice.setRate(0.8);
+    if (pdfReading) {
+      stopPdfReading();
+      document.querySelector("#pdf-status").textContent = "Lectura aturada.";
+      return;
+    }
+    setPdfReading(true);
     const availableVoices = await voice.waitForVoices();
+    // Mentre es buscaven les veus s'ha pogut aturar la lectura o obrir un nivell.
+    if (!pdfReading) return;
     if (!availableVoices.length) {
+      setPdfReading(false);
       document.querySelector("#pdf-status").textContent = "No s'ha trobat una veu catalana. Instal·la'n una al sistema i reinicia el navegador.";
       showToast("No s'ha trobat cap veu catalana disponible.");
       return;
     }
     document.querySelector("#pdf-status").textContent = `Llegint amb ${voice.getVoiceName()}.`;
-    voice.speak(pdfText);
+    voice.setRate(0.8);
+    voice.setPitch(1);
+    voice.speak(pdfText, error => {
+      setPdfReading(false);
+      document.querySelector("#pdf-status").textContent = error
+        ? "La lectura s'ha tallat: la veu del navegador ha fallat. Comprova la connexió i torna-ho a provar."
+        : "Lectura acabada.";
+    });
   });
 
   document.querySelector("#pdf-compare").addEventListener("click", comparePdfText);

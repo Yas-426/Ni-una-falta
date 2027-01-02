@@ -64,7 +64,7 @@ export function createSpeechProvider() {
       if (current !== utterance) return;
       if (event.error !== "canceled" && event.error !== "interrupted") {
         console.error("La veu no ha pogut llegir el fragment.", event.error);
-        ended();
+        ended(event.error);
       }
     };
     synthesis.speak(utterance);
