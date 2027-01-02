@@ -1,0 +1,22 @@
+name: Proves
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  proves:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validar els continguts
+        run: npm run validate
+      - name: Executar les proves
+        run: npm test
