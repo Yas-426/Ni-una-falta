@@ -387,10 +387,12 @@ function showDictationFeedback(expected, actual, correct, rule, score = correct 
   } else {
     const differences = diffWords(expected, actual);
     const markup = differences.map(difference => {
-      const title = difference.expected ? ` title="S'escriu: ${escapeHTML(difference.expected)}"` : "";
-      return `<span class="${difference.kind === "correct" ? "diff-correct" : "diff-error"}"${title}>${escapeHTML(difference.word)}</span>`;
+      if (difference.kind === "correct") return `<span class="diff-correct">${escapeHTML(difference.word)}</span>`;
+      const written = difference.word ? `<del class="diff-error">${escapeHTML(difference.word)}</del>` : "";
+      const fix = difference.expected ? `<ins class="diff-fix">${escapeHTML(difference.expected)}</ins>` : "";
+      return [written, fix].filter(Boolean).join(" ");
     }).join(" ");
-    feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong> Has escrit bé el ${Math.round(score * 100)} % del dictat.<p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
+    feedback.innerHTML = `<strong>Revisa les paraules marcades.</strong> Ratllat, el que has escrit; subratllat, el que calia. Has escrit bé el ${Math.round(score * 100)} % del dictat.<p class="diff">${markup}</p><p>${escapeHTML(rule)}</p>`;
   }
   feedbackRegion.replaceChildren(feedback);
 }

@@ -30,6 +30,8 @@ export function stripWord(value) {
 
 // Alinea les paraules del text esperat amb les escrites per l'alumne
 // (distància d'edició sobre paraules) i diu quines són bones i quines no.
+// En un error, «word» és el que s'ha escrit (buit si falta la paraula) i
+// «expected» el que calia escriure (no hi és si la paraula sobra).
 export function diffWords(expected, actual) {
   const expectedWords = expected.split(/\s+/u).filter(Boolean);
   const actualWords = actual.split(/\s+/u).filter(Boolean);
@@ -59,7 +61,7 @@ export function diffWords(expected, actual) {
       row -= 1;
       column -= 1;
     } else if (row && distances[row][column] === distances[row - 1][column] + 1) {
-      differences.push({ kind: "error", word: expectedWords[row - 1], expected: expectedWords[row - 1] });
+      differences.push({ kind: "error", word: "", expected: expectedWords[row - 1] });
       row -= 1;
     } else {
       differences.push({ kind: "error", word: actualWords[column - 1] });
