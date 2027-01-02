@@ -26,10 +26,9 @@ function isRecord(value) {
 }
 
 export function loadState() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (!saved) return freshState();
-
   try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return freshState();
     const parsed = JSON.parse(saved);
     if (!isRecord(parsed)) throw new TypeError("El progrés desat no té el format esperat.");
     const defaults = freshState();
@@ -68,6 +67,14 @@ export function loadState() {
   }
 }
 
+// Retorna false si el navegador no deixa desar (galetes bloquejades, sense
+// espai): es pot continuar practicant, però el progrés es perdrà en tancar.
 export function saveState(state) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch (error) {
+    console.warn("No s'ha pogut desar el progrés.", error);
+    return false;
+  }
 }
