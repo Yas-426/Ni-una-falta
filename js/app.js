@@ -3,7 +3,7 @@ import { createBundledAudioProvider, createSpeechProvider } from "./voice.js";
 import { registerResult } from "./review.js";
 import { comparePdfWords } from "./pdf.js";
 import { pickExercises } from "./session.js";
-import { continueTarget, notebookEntries, progressFacts, sessionProgress } from "./home.js";
+import { continueTarget, levelStatus, notebookEntries, progressFacts, sessionProgress } from "./home.js";
 import { dictationReviewed, dictationScore, diffWords, normalizeDictation, pdfWords, stripWord, unifyApostrophes } from "./dictation.js";
 
 const LEVEL_COUNT = 10;
@@ -104,29 +104,26 @@ function renderHero() {
   document.querySelector("#fact-review").textContent = String(facts.toReview);
 }
 
-function levelStatus(number) {
-  if (state.completedLevels.includes(number)) return "completed";
-  if (number <= state.unlockedLevel && contentByLevel.has(number)) return "in-progress";
-  return "locked";
-}
-
 function renderLevels() {
   const grid = document.querySelector("#level-grid");
   const target = continueTarget(state, availableLevels());
   grid.innerHTML = levels.map(level => {
-    const status = levelStatus(level.level);
+    const status = levelStatus(level.level, state, availableLevels());
+    const closed = status === "locked" || status === "coming";
     const result = state.levelResults[level.level];
     const current = status === "in-progress" && level.level === target.level;
     const score = Number.isFinite(result) ? ` · ${result} %` : "";
     const label = status === "completed" ? `✓ Superat${score}`
+      : status === "coming" ? "En preparació"
       : status === "locked" ? "Bloquejat" : `${current ? "En curs" : "Disponible"}${score}`;
-    const detail = status === "locked" ? "Supera el nivell anterior" : level.focus;
-    const progress = status === "locked" ? null : sessionProgress(state.sessions?.[level.level]);
+    const detail = status === "coming" ? "Encara no té activitats"
+      : status === "locked" ? "Supera el nivell anterior" : level.focus;
+    const progress = closed ? null : sessionProgress(state.sessions?.[level.level]);
     const bar = progress === null ? "" : `<span class="level-bar" aria-hidden="true"><i style="width:${Math.round(progress * 100)}%"></i></span>`;
-    return `<button class="level-card ${status}${current ? " current" : ""}" data-level="${level.level}" ${status === "locked" ? "disabled" : ""} aria-label="Nivell ${level.level}: ${escapeHTML(level.title)}. ${label}">
+    return `<button class="level-card ${status}${current ? " current" : ""}" data-level="${level.level}" ${closed ? "disabled" : ""} aria-label="Nivell ${level.level}: ${escapeHTML(level.title)}. ${label}">
       <span class="level-row"><span class="level-number">${level.level.toString().padStart(2, "0")}</span><span class="level-status">${label}</span></span>
       <span class="level-name">${escapeHTML(level.title)}</span>
-      <span class="${status === "locked" ? "level-locked" : "level-focus"}">${escapeHTML(detail)}</span>
+      <span class="${closed ? "level-locked" : "level-focus"}">${escapeHTML(detail)}</span>
       ${bar}
     </button>`;
   }).join("");

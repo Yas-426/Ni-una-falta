@@ -10,6 +10,14 @@ export function sessionProgress(session) {
   return session.index / session.itemIds.length;
 }
 
+// Estat de la targeta d'un nivell al mapa. «coming» és un nivell que encara no
+// té activitats: superar l'anterior no el desbloqueja.
+export function levelStatus(level, state, available) {
+  if (state.completedLevels.includes(level)) return "completed";
+  if (!available.includes(level)) return "coming";
+  return level <= state.unlockedLevel ? "in-progress" : "locked";
+}
+
 // Quin nivell ofereix el botó principal i amb quin text.
 export function continueTarget(state, available) {
   const levels = [...available].sort((a, b) => a - b);
