@@ -22,6 +22,7 @@ export function createSpeechProvider() {
   let paused = false;
   let waitingNext = false;
   let delayTimer = null;
+  let current = null;
   let ended = () => {};
 
   function refreshVoices() {
@@ -55,8 +56,12 @@ export function createSpeechProvider() {
     utterance.voice = voices[0];
     utterance.rate = rate;
     utterance.pitch = pitch;
-    utterance.onend = onEnd;
+    // Alguns navegadors avisen que ha acabat un fragment que s'ha cancel·lat:
+    // només fa avançar el dictat el que s'està llegint ara.
+    current = utterance;
+    utterance.onend = () => { if (current === utterance) onEnd(); };
     utterance.onerror = event => {
+      if (current !== utterance) return;
       if (event.error !== "canceled" && event.error !== "interrupted") {
         console.error("La veu no ha pogut llegir el fragment.", event.error);
         ended();
@@ -86,18 +91,24 @@ export function createSpeechProvider() {
     }, 350);
   }
 
+  function cancelCurrent() {
+    clearTimeout(delayTimer);
+    delayTimer = null;
+    current = null;
+    paused = false;
+    waitingNext = false;
+    synthesis?.cancel();
+  }
+
   function speak(text, onComplete = () => {}) {
     if (!synthesis || !Utterance || !voices.length) return false;
-    synthesis.cancel();
+    cancelCurrent();
     // Chrome i Edge mantenen la síntesi pausada després del cancel(): sense
     // aquest resume(), després de prémer Pausa no tornaria a sonar res.
     synthesis.resume();
-    clearTimeout(delayTimer);
     ended = onComplete;
     fragments = splitIntoFragments(text);
     fragmentIndex = 0;
-    paused = false;
-    waitingNext = false;
     scheduleNext();
     return true;
   }
@@ -111,12 +122,9 @@ export function createSpeechProvider() {
     speak,
     repeatLast() {
       if (!lastFragment || !voices.length) return false;
-      synthesis.cancel();
+      cancelCurrent();
       synthesis.resume();
-      clearTimeout(delayTimer);
-      paused = false;
-      waitingNext = false;
-      speakFragment(lastFragment, () => {});
+      speakFragment(lastFragment, scheduleNext);
       return true;
     },
     pause() {
@@ -139,11 +147,8 @@ export function createSpeechProvider() {
       }
     },
     stop() {
-      clearTimeout(delayTimer);
-      paused = false;
-      waitingNext = false;
+      cancelCurrent();
       lastFragment = "";
-      synthesis?.cancel();
     }
   };
 }
