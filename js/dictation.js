@@ -1,5 +1,10 @@
+// Un sol apòstrof i una sola ela geminada. Alguns teclats (el català de Linux,
+// per exemple) i alguns PDF escriuen «ŀ» en un sol caràcter: es veu igual que
+// «l·», però sense això comptaria com a falta.
 export function unifyApostrophes(value) {
-  return String(value).normalize("NFC").replace(/[’‘ʼ´`]/gu, "'");
+  return String(value).normalize("NFC")
+    .replace(/[’‘ʼ´`]/gu, "'")
+    .replace(/ŀ/gu, "l·").replace(/Ŀ/gu, "L·");
 }
 
 export function normalizeDictation(value) {
@@ -10,11 +15,12 @@ export function normalizeDictation(value) {
 
 // Paraules d'un text per comparar-lo amb el PDF: sense majúscules ni
 // puntuació, i amb un sol tipus d'apòstrof (els PDF solen portar el
-// tipogràfic, ’, i el teclat escriu el recte, ').
+// tipogràfic, ’, i el teclat escriu el recte, '). El punt volat només es
+// conserva entre lletres: «col·lecció» és una paraula, no dues.
 export function pdfWords(value) {
   return unifyApostrophes(value).toLocaleLowerCase("ca")
-    .replace(/[^\p{L}\p{N}']+/gu, " ")
-    .split(" ").filter(Boolean);
+    .replace(/[^\p{L}\p{N}'·]+/gu, " ")
+    .split(" ").map(word => word.replace(/^·+|·+$/gu, "")).filter(Boolean);
 }
 
 export function stripWord(value) {
