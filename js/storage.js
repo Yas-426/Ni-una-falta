@@ -1,5 +1,15 @@
 const STORAGE_KEY = "niUnaFalta.v1";
 
+// El quadern desa cada falta amb el text de la regla. Si se'n corregeix una
+// explicació, cal apuntar-la aquí (antiga → nova) o la falta quedaria al
+// quadern amb el text equivocat i sense cap exercici per repassar-la.
+export const RENAMED_RULES = {
+  "Apostrofem l'article davant de vocal; àvia és esdrúixola i infusió és aguda acabada en vocal + s.":
+    "Apostrofem l'article davant de vocal; àvia és esdrúixola i infusió és aguda acabada en vocal.",
+  "Apostrofem l'article davant de vocal; Àngel és esdrúixola.":
+    "Apostrofem l'article davant de vocal; Àngel és plana acabada en consonant (l) i porta accent."
+};
+
 function freshState() {
   return {
     unlockedLevel: 1,
@@ -26,11 +36,18 @@ export function loadState() {
     const mistakes = {};
     for (const [rule, value] of Object.entries(isRecord(parsed.mistakes) ? parsed.mistakes : {})) {
       if (!isRecord(value)) continue;
-      mistakes[rule] = {
+      const record = {
         count: Number.isFinite(value.count) ? Math.max(0, value.count) : 0,
         correctInRow: Number.isFinite(value.correctInRow) ? Math.max(0, value.correctInRow) : 0,
         nextReview: Number.isFinite(value.nextReview) ? value.nextReview : 0
       };
+      const name = RENAMED_RULES[rule] ?? rule;
+      const other = mistakes[name];
+      mistakes[name] = other ? {
+        count: other.count + record.count,
+        correctInRow: Math.min(other.correctInRow, record.correctInRow),
+        nextReview: Math.min(other.nextReview, record.nextReview)
+      } : record;
     }
 
     return {
